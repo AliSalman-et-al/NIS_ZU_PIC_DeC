@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.8.25">
+<meta name="generator" content="quarto-1.8.26">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -37,7 +37,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-587c61ba64f3a5504c4d52d930310e48.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="../site_libs/bootstrap/bootstrap-d1897f967d4dc882e6c3c4aa210b578e.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
@@ -144,9 +144,9 @@ ul.task-list li input[type="checkbox"] {
 <section id="preamble" class="level2">
 <h2 class="anchored" data-anchor-id="preamble">Preamble:</h2>
 <p><strong>Objective:</strong></p>
-<p>Patients with decompensated cirrhosis (DeC) are at heightened risk for both coronary artery disease and major bleeding. When these patients present with acute myocardial infarction (AMI), clinicians face a critical evidence gap: is the immediate risk of percutaneous coronary intervention (PCI)—including bleeding, acute kidney injury, and hemodynamic instability—greater or less than the risk of conservative (non-invasive) management, with its potential for recurrent ischemia, cardiogenic shock, and death? The primary objective of this study is to compare in-hospital mortality and major adverse events among patients with DeC hospitalized for AMI, stratified by receipt of PCI versus conservative management.</p>
+<p>Patients with decompensated cirrhosis (DeC) are at heightened risk for both coronary artery disease and major bleeding. When these patients present with acute myocardial infarction (AMI), clinicians face a critical evidence gap: is the immediate risk of percutaneous coronary intervention (PCI)—including bleeding, acute kidney injury, and hemodynamic instability—greater or less than the risk of conservative (non-invasive) management, with its potential for recurrent ischemia, cardiogenic shock, and death? The primary objective of this study is to compare in-hospital mortality and major adverse events among patients with DeC hospitalized for AMI, stratified by receipt of PCI versus conservative management, while reducing confounding through propensity score–based inverse probability of treatment weighting (IPTW).</p>
 <p><strong>Data Source:</strong></p>
-<p>We used data from the National Inpatient Sample (NIS), the largest all-payer inpatient database in the United States. The analytic cohort was derived from discharges between 2018 and 2020. This contemporary window was chosen to capture modern PCI practice patterns (e.g., radial access, contemporary drug-eluting stents) and to leverage ICD-10-CM codes, which provide greater specificity for cirrhosis, decompensating events, and AMI subtypes. All analyses incorporated the NIS sampling weights, strata, and clustering to generate national estimates.</p>
+<p>We used data from the National Inpatient Sample (NIS), the largest all-payer inpatient database in the United States. The analytic cohort was derived from discharges between 2018 and 2020. All analyses incorporated NIS survey strata, clustering, and discharge weights to generate national estimates. To further address measured confounding between PCI and non-PCI groups, we estimated propensity score weights and combined them with the NIS trend weights.</p>
 <p><strong>Cohort Definition:</strong></p>
 <p>We constructed a cohort of adult hospitalizations with AMI and decompensated cirrhosis using ICD-10-CM diagnosis codes:</p>
 <ol type="1">
@@ -187,7 +187,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
 </section>
 <section id="covariates" class="level2">
 <h2 class="anchored" data-anchor-id="covariates">Covariates</h2>
-<p>We adjusted for patient- and hospital-level characteristics that may confound the relationship between PCI and outcomes:</p>
+<p>We accounted for patient- and hospital-level characteristics that may confound the relationship between PCI and outcomes. These covariates were included in the propensity score model used to create IPTW and were also included in the outcome regression models:</p>
 <ul>
 <li><strong>Demographics</strong>: age, sex, and race/ethnicity.</li>
 <li><strong>Socioeconomic factors</strong>: primary expected payer and median household income quartile by ZIP code.</li>
@@ -197,31 +197,38 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
 </section>
 <section id="statistical-analysis" class="level2">
 <h2 class="anchored" data-anchor-id="statistical-analysis">Statistical Analysis</h2>
-<p>We accounted for the complex survey design of the NIS using survey-weighted methods. We generated weighted descriptive statistics of baseline characteristics and outcomes by PCI status using survey-weighted summary functions.</p>
-<p>To evaluate the association between PCI and binary outcomes (in-hospital mortality, major bleeding/transfusion, acute kidney injury, and stroke), we fit multivariable <strong>survey-weighted logistic regression</strong> models using with a quasibinomial family. For continuous outcomes (length of stay and inflation-adjusted charges), we used <strong>survey-weighted linear regression</strong> with a Gaussian family. All models included PCI as the main exposure and adjusted for the covariates listed above.</p>
-<p>Results are presented as odds ratios (ORs) with 95% confidence intervals (CIs) for binary outcomes, and as adjusted mean differences with 95% CIs for continuous outcomes.</p>
+<p>We accounted for the complex survey design of the NIS using survey-weighted methods with clustering by hospital and stratification by NIS stratum. We first generated survey-weighted descriptive statistics of baseline characteristics and outcomes by PCI status.</p>
+<p>To reduce measured confounding between PCI and non-PCI groups, we estimated propensity scores for receipt of PCI using a main-effects model including the covariates listed above. We then constructed inverse probability of treatment weights targeting the average treatment effect (ATE) using propensity score weighting. Covariate balance before and after weighting was evaluated using standardized mean differences and variance ratios, with all values &lt;0.1 indicating appropriate balance.</p>
+<p>To integrate confounding adjustment with national inference, we created a final analysis weight by multiplying the IPTW by the NIS trend weight and defined a new survey design object using this final weight along with the original NIS strata and clustering.</p>
+<p>Using the IPTW-augmented survey design, we evaluated the association between PCI and outcomes with regression models:</p>
+<ol type="1">
+<li><p>For binary outcomes (in-hospital mortality, major bleeding/transfusion, acute kidney injury, and stroke), we fit survey-weighted logistic regression models using a quasibinomial family.</p></li>
+<li><p>For continuous outcomes (LOS and inflation-adjusted total charges), we fit survey-weighted linear regression models using a Gaussian family.</p></li>
+</ol>
+<p>All models included PCI as the main exposure and adjusted for the same set of covariates used in the propensity score model.</p>
+<p>Results are presented as odds ratios (ORs) with 95% confidence intervals (CIs) for binary outcomes, and adjusted mean differences with 95% CIs for continuous outcomes.</p>
 </section>
 <section id="baseline-table" class="level2">
 <h2 class="anchored" data-anchor-id="baseline-table">Baseline Table:</h2>
 <div class="cell">
 <div class="cell-output-display">
-<div id="tunifscuxk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#tunifscuxk table {
+<div id="qmcrdhqcew" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#qmcrdhqcew table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#tunifscuxk thead, #tunifscuxk tbody, #tunifscuxk tfoot, #tunifscuxk tr, #tunifscuxk td, #tunifscuxk th {
+#qmcrdhqcew thead, #qmcrdhqcew tbody, #qmcrdhqcew tfoot, #qmcrdhqcew tr, #qmcrdhqcew td, #qmcrdhqcew th {
   border-style: none;
 }
 
-#tunifscuxk p {
+#qmcrdhqcew p {
   margin: 0;
   padding: 0;
 }
 
-#tunifscuxk .gt_table {
+#qmcrdhqcew .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -247,12 +254,12 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-left-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_caption {
+#qmcrdhqcew .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#tunifscuxk .gt_title {
+#qmcrdhqcew .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -264,7 +271,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-bottom-width: 0;
 }
 
-#tunifscuxk .gt_subtitle {
+#qmcrdhqcew .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -276,7 +283,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-top-width: 0;
 }
 
-#tunifscuxk .gt_heading {
+#qmcrdhqcew .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -288,13 +295,13 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-right-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_bottom_border {
+#qmcrdhqcew .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_col_headings {
+#qmcrdhqcew .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -309,7 +316,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-right-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_col_heading {
+#qmcrdhqcew .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -329,7 +336,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   overflow-x: hidden;
 }
 
-#tunifscuxk .gt_column_spanner_outer {
+#qmcrdhqcew .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -341,15 +348,15 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   padding-right: 4px;
 }
 
-#tunifscuxk .gt_column_spanner_outer:first-child {
+#qmcrdhqcew .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#tunifscuxk .gt_column_spanner_outer:last-child {
+#qmcrdhqcew .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#tunifscuxk .gt_column_spanner {
+#qmcrdhqcew .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -361,11 +368,11 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   width: 100%;
 }
 
-#tunifscuxk .gt_spanner_row {
+#qmcrdhqcew .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#tunifscuxk .gt_group_heading {
+#qmcrdhqcew .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -391,7 +398,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   text-align: left;
 }
 
-#tunifscuxk .gt_empty_group_heading {
+#qmcrdhqcew .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -406,15 +413,15 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   vertical-align: middle;
 }
 
-#tunifscuxk .gt_from_md > :first-child {
+#qmcrdhqcew .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#tunifscuxk .gt_from_md > :last-child {
+#qmcrdhqcew .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#tunifscuxk .gt_row {
+#qmcrdhqcew .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -433,7 +440,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   overflow-x: hidden;
 }
 
-#tunifscuxk .gt_stub {
+#qmcrdhqcew .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -446,7 +453,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   padding-right: 5px;
 }
 
-#tunifscuxk .gt_stub_row_group {
+#qmcrdhqcew .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -460,15 +467,15 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   vertical-align: top;
 }
 
-#tunifscuxk .gt_row_group_first td {
+#qmcrdhqcew .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#tunifscuxk .gt_row_group_first th {
+#qmcrdhqcew .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#tunifscuxk .gt_summary_row {
+#qmcrdhqcew .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -478,16 +485,16 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   padding-right: 5px;
 }
 
-#tunifscuxk .gt_first_summary_row {
+#qmcrdhqcew .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_first_summary_row.thick {
+#qmcrdhqcew .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#tunifscuxk .gt_last_summary_row {
+#qmcrdhqcew .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -497,7 +504,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-bottom-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_grand_summary_row {
+#qmcrdhqcew .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -507,7 +514,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   padding-right: 5px;
 }
 
-#tunifscuxk .gt_first_grand_summary_row {
+#qmcrdhqcew .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -517,7 +524,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-top-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_last_grand_summary_row_top {
+#qmcrdhqcew .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -527,11 +534,11 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-bottom-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_striped {
+#qmcrdhqcew .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#tunifscuxk .gt_table_body {
+#qmcrdhqcew .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -540,7 +547,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-bottom-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_footnotes {
+#qmcrdhqcew .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -554,7 +561,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-right-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_footnote {
+#qmcrdhqcew .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -563,7 +570,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   padding-right: 5px;
 }
 
-#tunifscuxk .gt_sourcenotes {
+#qmcrdhqcew .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -577,7 +584,7 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   border-right-color: #D3D3D3;
 }
 
-#tunifscuxk .gt_sourcenote {
+#qmcrdhqcew .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -585,72 +592,72 @@ Within the AMI cohort, we identified patients with <strong>underlying cirrhosis 
   padding-right: 5px;
 }
 
-#tunifscuxk .gt_left {
+#qmcrdhqcew .gt_left {
   text-align: left;
 }
 
-#tunifscuxk .gt_center {
+#qmcrdhqcew .gt_center {
   text-align: center;
 }
 
-#tunifscuxk .gt_right {
+#qmcrdhqcew .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#tunifscuxk .gt_font_normal {
+#qmcrdhqcew .gt_font_normal {
   font-weight: normal;
 }
 
-#tunifscuxk .gt_font_bold {
+#qmcrdhqcew .gt_font_bold {
   font-weight: bold;
 }
 
-#tunifscuxk .gt_font_italic {
+#qmcrdhqcew .gt_font_italic {
   font-style: italic;
 }
 
-#tunifscuxk .gt_super {
+#qmcrdhqcew .gt_super {
   font-size: 65%;
 }
 
-#tunifscuxk .gt_footnote_marks {
+#qmcrdhqcew .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#tunifscuxk .gt_asterisk {
+#qmcrdhqcew .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#tunifscuxk .gt_indent_1 {
+#qmcrdhqcew .gt_indent_1 {
   text-indent: 5px;
 }
 
-#tunifscuxk .gt_indent_2 {
+#qmcrdhqcew .gt_indent_2 {
   text-indent: 10px;
 }
 
-#tunifscuxk .gt_indent_3 {
+#qmcrdhqcew .gt_indent_3 {
   text-indent: 15px;
 }
 
-#tunifscuxk .gt_indent_4 {
+#qmcrdhqcew .gt_indent_4 {
   text-indent: 20px;
 }
 
-#tunifscuxk .gt_indent_5 {
+#qmcrdhqcew .gt_indent_5 {
   text-indent: 25px;
 }
 
-#tunifscuxk .katex-display {
+#qmcrdhqcew .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#tunifscuxk div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#qmcrdhqcew div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1055,23 +1062,23 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 <h2 class="anchored" data-anchor-id="univariable-analysis">Univariable Analysis:</h2>
 <div class="cell">
 <div class="cell-output-display">
-<div id="atgrtpihdr" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#atgrtpihdr table {
+<div id="httbrulcfg" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#httbrulcfg table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#atgrtpihdr thead, #atgrtpihdr tbody, #atgrtpihdr tfoot, #atgrtpihdr tr, #atgrtpihdr td, #atgrtpihdr th {
+#httbrulcfg thead, #httbrulcfg tbody, #httbrulcfg tfoot, #httbrulcfg tr, #httbrulcfg td, #httbrulcfg th {
   border-style: none;
 }
 
-#atgrtpihdr p {
+#httbrulcfg p {
   margin: 0;
   padding: 0;
 }
 
-#atgrtpihdr .gt_table {
+#httbrulcfg .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -1097,12 +1104,12 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-left-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_caption {
+#httbrulcfg .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#atgrtpihdr .gt_title {
+#httbrulcfg .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -1114,7 +1121,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-width: 0;
 }
 
-#atgrtpihdr .gt_subtitle {
+#httbrulcfg .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -1126,7 +1133,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-width: 0;
 }
 
-#atgrtpihdr .gt_heading {
+#httbrulcfg .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -1138,13 +1145,13 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_bottom_border {
+#httbrulcfg .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_col_headings {
+#httbrulcfg .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1159,7 +1166,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_col_heading {
+#httbrulcfg .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1179,7 +1186,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#atgrtpihdr .gt_column_spanner_outer {
+#httbrulcfg .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1191,15 +1198,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 4px;
 }
 
-#atgrtpihdr .gt_column_spanner_outer:first-child {
+#httbrulcfg .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#atgrtpihdr .gt_column_spanner_outer:last-child {
+#httbrulcfg .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#atgrtpihdr .gt_column_spanner {
+#httbrulcfg .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -1211,11 +1218,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   width: 100%;
 }
 
-#atgrtpihdr .gt_spanner_row {
+#httbrulcfg .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#atgrtpihdr .gt_group_heading {
+#httbrulcfg .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1241,7 +1248,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   text-align: left;
 }
 
-#atgrtpihdr .gt_empty_group_heading {
+#httbrulcfg .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -1256,15 +1263,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: middle;
 }
 
-#atgrtpihdr .gt_from_md > :first-child {
+#httbrulcfg .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#atgrtpihdr .gt_from_md > :last-child {
+#httbrulcfg .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#atgrtpihdr .gt_row {
+#httbrulcfg .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1283,7 +1290,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#atgrtpihdr .gt_stub {
+#httbrulcfg .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1296,7 +1303,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#atgrtpihdr .gt_stub_row_group {
+#httbrulcfg .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1310,15 +1317,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: top;
 }
 
-#atgrtpihdr .gt_row_group_first td {
+#httbrulcfg .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#atgrtpihdr .gt_row_group_first th {
+#httbrulcfg .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#atgrtpihdr .gt_summary_row {
+#httbrulcfg .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1328,16 +1335,16 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#atgrtpihdr .gt_first_summary_row {
+#httbrulcfg .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_first_summary_row.thick {
+#httbrulcfg .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#atgrtpihdr .gt_last_summary_row {
+#httbrulcfg .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1347,7 +1354,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_grand_summary_row {
+#httbrulcfg .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1357,7 +1364,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#atgrtpihdr .gt_first_grand_summary_row {
+#httbrulcfg .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1367,7 +1374,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_last_grand_summary_row_top {
+#httbrulcfg .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1377,11 +1384,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_striped {
+#httbrulcfg .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#atgrtpihdr .gt_table_body {
+#httbrulcfg .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1390,7 +1397,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_footnotes {
+#httbrulcfg .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1404,7 +1411,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_footnote {
+#httbrulcfg .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1413,7 +1420,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#atgrtpihdr .gt_sourcenotes {
+#httbrulcfg .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1427,7 +1434,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#atgrtpihdr .gt_sourcenote {
+#httbrulcfg .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1435,72 +1442,72 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#atgrtpihdr .gt_left {
+#httbrulcfg .gt_left {
   text-align: left;
 }
 
-#atgrtpihdr .gt_center {
+#httbrulcfg .gt_center {
   text-align: center;
 }
 
-#atgrtpihdr .gt_right {
+#httbrulcfg .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#atgrtpihdr .gt_font_normal {
+#httbrulcfg .gt_font_normal {
   font-weight: normal;
 }
 
-#atgrtpihdr .gt_font_bold {
+#httbrulcfg .gt_font_bold {
   font-weight: bold;
 }
 
-#atgrtpihdr .gt_font_italic {
+#httbrulcfg .gt_font_italic {
   font-style: italic;
 }
 
-#atgrtpihdr .gt_super {
+#httbrulcfg .gt_super {
   font-size: 65%;
 }
 
-#atgrtpihdr .gt_footnote_marks {
+#httbrulcfg .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#atgrtpihdr .gt_asterisk {
+#httbrulcfg .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#atgrtpihdr .gt_indent_1 {
+#httbrulcfg .gt_indent_1 {
   text-indent: 5px;
 }
 
-#atgrtpihdr .gt_indent_2 {
+#httbrulcfg .gt_indent_2 {
   text-indent: 10px;
 }
 
-#atgrtpihdr .gt_indent_3 {
+#httbrulcfg .gt_indent_3 {
   text-indent: 15px;
 }
 
-#atgrtpihdr .gt_indent_4 {
+#httbrulcfg .gt_indent_4 {
   text-indent: 20px;
 }
 
-#atgrtpihdr .gt_indent_5 {
+#httbrulcfg .gt_indent_5 {
   text-indent: 25px;
 }
 
-#atgrtpihdr .katex-display {
+#httbrulcfg .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#atgrtpihdr div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#httbrulcfg div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1587,28 +1594,25 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 <h2 class="anchored" data-anchor-id="multivariable-logistic-regression">Multivariable Logistic Regression:</h2>
 <section id="in-hospital-mortality" class="level3">
 <h3 class="anchored" data-anchor-id="in-hospital-mortality">In-hospital Mortality:</h3>
-</section>
-<section id="major-bleeding-andor-tranfusion" class="level3">
-<h3 class="anchored" data-anchor-id="major-bleeding-andor-tranfusion">Major Bleeding and/or Tranfusion:</h3>
 <div class="cell">
 <div class="cell-output-display">
-<div id="gnnwzcongh" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#gnnwzcongh table {
+<div id="tsleuugkwv" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#tsleuugkwv table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#gnnwzcongh thead, #gnnwzcongh tbody, #gnnwzcongh tfoot, #gnnwzcongh tr, #gnnwzcongh td, #gnnwzcongh th {
+#tsleuugkwv thead, #tsleuugkwv tbody, #tsleuugkwv tfoot, #tsleuugkwv tr, #tsleuugkwv td, #tsleuugkwv th {
   border-style: none;
 }
 
-#gnnwzcongh p {
+#tsleuugkwv p {
   margin: 0;
   padding: 0;
 }
 
-#gnnwzcongh .gt_table {
+#tsleuugkwv .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -1634,12 +1638,12 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-left-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_caption {
+#tsleuugkwv .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#gnnwzcongh .gt_title {
+#tsleuugkwv .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -1651,7 +1655,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-width: 0;
 }
 
-#gnnwzcongh .gt_subtitle {
+#tsleuugkwv .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -1663,7 +1667,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-width: 0;
 }
 
-#gnnwzcongh .gt_heading {
+#tsleuugkwv .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -1675,13 +1679,13 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_bottom_border {
+#tsleuugkwv .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_col_headings {
+#tsleuugkwv .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1696,7 +1700,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_col_heading {
+#tsleuugkwv .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1716,7 +1720,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#gnnwzcongh .gt_column_spanner_outer {
+#tsleuugkwv .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1728,15 +1732,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 4px;
 }
 
-#gnnwzcongh .gt_column_spanner_outer:first-child {
+#tsleuugkwv .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#gnnwzcongh .gt_column_spanner_outer:last-child {
+#tsleuugkwv .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#gnnwzcongh .gt_column_spanner {
+#tsleuugkwv .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -1748,11 +1752,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   width: 100%;
 }
 
-#gnnwzcongh .gt_spanner_row {
+#tsleuugkwv .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#gnnwzcongh .gt_group_heading {
+#tsleuugkwv .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1778,7 +1782,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   text-align: left;
 }
 
-#gnnwzcongh .gt_empty_group_heading {
+#tsleuugkwv .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -1793,15 +1797,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: middle;
 }
 
-#gnnwzcongh .gt_from_md > :first-child {
+#tsleuugkwv .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#gnnwzcongh .gt_from_md > :last-child {
+#tsleuugkwv .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#gnnwzcongh .gt_row {
+#tsleuugkwv .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1820,7 +1824,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#gnnwzcongh .gt_stub {
+#tsleuugkwv .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1833,7 +1837,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#gnnwzcongh .gt_stub_row_group {
+#tsleuugkwv .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1847,15 +1851,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: top;
 }
 
-#gnnwzcongh .gt_row_group_first td {
+#tsleuugkwv .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#gnnwzcongh .gt_row_group_first th {
+#tsleuugkwv .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#gnnwzcongh .gt_summary_row {
+#tsleuugkwv .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1865,16 +1869,16 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#gnnwzcongh .gt_first_summary_row {
+#tsleuugkwv .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_first_summary_row.thick {
+#tsleuugkwv .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#gnnwzcongh .gt_last_summary_row {
+#tsleuugkwv .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1884,7 +1888,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_grand_summary_row {
+#tsleuugkwv .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1894,7 +1898,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#gnnwzcongh .gt_first_grand_summary_row {
+#tsleuugkwv .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1904,7 +1908,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_last_grand_summary_row_top {
+#tsleuugkwv .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1914,11 +1918,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_striped {
+#tsleuugkwv .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#gnnwzcongh .gt_table_body {
+#tsleuugkwv .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1927,7 +1931,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_footnotes {
+#tsleuugkwv .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1941,7 +1945,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_footnote {
+#tsleuugkwv .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1950,7 +1954,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#gnnwzcongh .gt_sourcenotes {
+#tsleuugkwv .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1964,7 +1968,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#gnnwzcongh .gt_sourcenote {
+#tsleuugkwv .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1972,72 +1976,72 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#gnnwzcongh .gt_left {
+#tsleuugkwv .gt_left {
   text-align: left;
 }
 
-#gnnwzcongh .gt_center {
+#tsleuugkwv .gt_center {
   text-align: center;
 }
 
-#gnnwzcongh .gt_right {
+#tsleuugkwv .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#gnnwzcongh .gt_font_normal {
+#tsleuugkwv .gt_font_normal {
   font-weight: normal;
 }
 
-#gnnwzcongh .gt_font_bold {
+#tsleuugkwv .gt_font_bold {
   font-weight: bold;
 }
 
-#gnnwzcongh .gt_font_italic {
+#tsleuugkwv .gt_font_italic {
   font-style: italic;
 }
 
-#gnnwzcongh .gt_super {
+#tsleuugkwv .gt_super {
   font-size: 65%;
 }
 
-#gnnwzcongh .gt_footnote_marks {
+#tsleuugkwv .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#gnnwzcongh .gt_asterisk {
+#tsleuugkwv .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#gnnwzcongh .gt_indent_1 {
+#tsleuugkwv .gt_indent_1 {
   text-indent: 5px;
 }
 
-#gnnwzcongh .gt_indent_2 {
+#tsleuugkwv .gt_indent_2 {
   text-indent: 10px;
 }
 
-#gnnwzcongh .gt_indent_3 {
+#tsleuugkwv .gt_indent_3 {
   text-indent: 15px;
 }
 
-#gnnwzcongh .gt_indent_4 {
+#tsleuugkwv .gt_indent_4 {
   text-indent: 20px;
 }
 
-#gnnwzcongh .gt_indent_5 {
+#tsleuugkwv .gt_indent_5 {
   text-indent: 25px;
 }
 
-#gnnwzcongh .katex-display {
+#tsleuugkwv .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#gnnwzcongh div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#tsleuugkwv div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -2076,15 +2080,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">0.76</td>
-<td class="gt_row gt_center" headers="conf.low">0.53, 1.09</td>
-<td class="gt_row gt_center" headers="p.value">0.14</td>
+<td class="gt_row gt_center" headers="estimate">0.18</td>
+<td class="gt_row gt_center" headers="conf.low">0.10, 0.32</td>
+<td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Age, y</td>
-<td class="gt_row gt_center" headers="estimate">0.99</td>
+<td class="gt_row gt_center" headers="estimate">1.0</td>
 <td class="gt_row gt_center" headers="conf.low">0.98, 1.01</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Sex</td>
@@ -2104,8 +2108,8 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Male</td>
-<td class="gt_row gt_center" headers="estimate">1.12</td>
-<td class="gt_row gt_center" headers="conf.low">0.89, 1.41</td>
+<td class="gt_row gt_center" headers="estimate">1.21</td>
+<td class="gt_row gt_center" headers="conf.low">0.85, 1.73</td>
 <td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="even">
@@ -2126,27 +2130,27 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Black</td>
-<td class="gt_row gt_center" headers="estimate">0.83</td>
-<td class="gt_row gt_center" headers="conf.low">0.41, 1.69</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.67</td>
+<td class="gt_row gt_center" headers="conf.low">0.28, 1.65</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Hispanic</td>
-<td class="gt_row gt_center" headers="estimate">0.90</td>
-<td class="gt_row gt_center" headers="conf.low">0.48, 1.69</td>
-<td class="gt_row gt_center" headers="p.value">0.7</td>
+<td class="gt_row gt_center" headers="estimate">1.06</td>
+<td class="gt_row gt_center" headers="conf.low">0.44, 2.57</td>
+<td class="gt_row gt_center" headers="p.value">0.9</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">1.33</td>
-<td class="gt_row gt_center" headers="conf.low">0.60, 2.94</td>
-<td class="gt_row gt_center" headers="p.value">0.5</td>
+<td class="gt_row gt_center" headers="estimate">0.50</td>
+<td class="gt_row gt_center" headers="conf.low">0.16, 1.56</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;White</td>
-<td class="gt_row gt_center" headers="estimate">1.03</td>
-<td class="gt_row gt_center" headers="conf.low">0.57, 1.87</td>
-<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
+<td class="gt_row gt_center" headers="estimate">0.59</td>
+<td class="gt_row gt_center" headers="conf.low">0.27, 1.27</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Insurance payer</td>
@@ -2166,21 +2170,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medicare</td>
-<td class="gt_row gt_center" headers="estimate">1.02</td>
-<td class="gt_row gt_center" headers="conf.low">0.71, 1.47</td>
-<td class="gt_row gt_center" headers="p.value">0.9</td>
+<td class="gt_row gt_center" headers="estimate">0.78</td>
+<td class="gt_row gt_center" headers="conf.low">0.47, 1.31</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">0.87</td>
-<td class="gt_row gt_center" headers="conf.low">0.50, 1.51</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">2.12</td>
+<td class="gt_row gt_center" headers="conf.low">0.86, 5.20</td>
+<td class="gt_row gt_center" headers="p.value">0.10</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Private</td>
-<td class="gt_row gt_center" headers="estimate">0.90</td>
-<td class="gt_row gt_center" headers="conf.low">0.59, 1.39</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.72</td>
+<td class="gt_row gt_center" headers="conf.low">0.37, 1.40</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Income quartile</td>
@@ -2200,21 +2204,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$52,000 - $65,999</td>
-<td class="gt_row gt_center" headers="estimate">1.05</td>
-<td class="gt_row gt_center" headers="conf.low">0.78, 1.41</td>
+<td class="gt_row gt_center" headers="estimate">0.93</td>
+<td class="gt_row gt_center" headers="conf.low">0.58, 1.50</td>
 <td class="gt_row gt_center" headers="p.value">0.8</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$66,000 - $87,999</td>
-<td class="gt_row gt_center" headers="estimate">1.04</td>
-<td class="gt_row gt_center" headers="conf.low">0.75, 1.45</td>
-<td class="gt_row gt_center" headers="p.value">0.8</td>
+<td class="gt_row gt_center" headers="estimate">0.79</td>
+<td class="gt_row gt_center" headers="conf.low">0.50, 1.23</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$88,000 or more</td>
-<td class="gt_row gt_center" headers="estimate">1.16</td>
-<td class="gt_row gt_center" headers="conf.low">0.79, 1.69</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">0.84</td>
+<td class="gt_row gt_center" headers="conf.low">0.51, 1.40</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Hospital region</td>
@@ -2234,21 +2238,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Northeast</td>
-<td class="gt_row gt_center" headers="estimate">1.21</td>
-<td class="gt_row gt_center" headers="conf.low">0.81, 1.82</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">1.05</td>
+<td class="gt_row gt_center" headers="conf.low">0.66, 1.69</td>
+<td class="gt_row gt_center" headers="p.value">0.8</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;South</td>
-<td class="gt_row gt_center" headers="estimate">0.91</td>
-<td class="gt_row gt_center" headers="conf.low">0.66, 1.26</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.82</td>
+<td class="gt_row gt_center" headers="conf.low">0.51, 1.31</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;West</td>
-<td class="gt_row gt_center" headers="estimate">1.27</td>
-<td class="gt_row gt_center" headers="conf.low">0.89, 1.81</td>
-<td class="gt_row gt_center" headers="p.value">0.2</td>
+<td class="gt_row gt_center" headers="estimate">0.55</td>
+<td class="gt_row gt_center" headers="conf.low">0.32, 0.94</td>
+<td class="gt_row gt_center" headers="p.value">0.030</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Hospital bedsize</td>
@@ -2268,15 +2272,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medium</td>
-<td class="gt_row gt_center" headers="estimate">0.92</td>
-<td class="gt_row gt_center" headers="conf.low">0.70, 1.21</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.94</td>
+<td class="gt_row gt_center" headers="conf.low">0.63, 1.41</td>
+<td class="gt_row gt_center" headers="p.value">0.8</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Small</td>
-<td class="gt_row gt_center" headers="estimate">0.86</td>
-<td class="gt_row gt_center" headers="conf.low">0.63, 1.18</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">0.70</td>
+<td class="gt_row gt_center" headers="conf.low">0.41, 1.18</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Hospital location/teaching status</td>
@@ -2296,21 +2300,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, non-teaching</td>
-<td class="gt_row gt_center" headers="estimate">1.01</td>
-<td class="gt_row gt_center" headers="conf.low">0.59, 1.73</td>
-<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
+<td class="gt_row gt_center" headers="estimate">3.61</td>
+<td class="gt_row gt_center" headers="conf.low">1.44, 9.04</td>
+<td class="gt_row gt_center" headers="p.value">0.006</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, teaching</td>
-<td class="gt_row gt_center" headers="estimate">0.95</td>
-<td class="gt_row gt_center" headers="conf.low">0.58, 1.54</td>
-<td class="gt_row gt_center" headers="p.value">0.8</td>
+<td class="gt_row gt_center" headers="estimate">3.04</td>
+<td class="gt_row gt_center" headers="conf.low">1.38, 6.68</td>
+<td class="gt_row gt_center" headers="p.value">0.006</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Elixhauser comorbidity index</td>
-<td class="gt_row gt_center" headers="estimate">1.04</td>
-<td class="gt_row gt_center" headers="conf.low">0.99, 1.10</td>
-<td class="gt_row gt_center" headers="p.value">0.12</td>
+<td class="gt_row gt_center" headers="estimate">1.03</td>
+<td class="gt_row gt_center" headers="conf.low">0.96, 1.12</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Type of MI</td>
@@ -2330,27 +2334,27 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of anterior wall</td>
-<td class="gt_row gt_center" headers="estimate">1.29</td>
-<td class="gt_row gt_center" headers="conf.low">0.71, 2.35</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">3.11</td>
+<td class="gt_row gt_center" headers="conf.low">1.53, 6.33</td>
+<td class="gt_row gt_center" headers="p.value">0.002</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of inferior wall</td>
-<td class="gt_row gt_center" headers="estimate">1.20</td>
-<td class="gt_row gt_center" headers="conf.low">0.67, 2.17</td>
+<td class="gt_row gt_center" headers="estimate">1.33</td>
+<td class="gt_row gt_center" headers="conf.low">0.54, 3.28</td>
 <td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of other sites</td>
-<td class="gt_row gt_center" headers="estimate">3.04</td>
-<td class="gt_row gt_center" headers="conf.low">0.40, 23.2</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">10.6</td>
+<td class="gt_row gt_center" headers="conf.low">2.51, 44.7</td>
+<td class="gt_row gt_center" headers="p.value">0.001</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of unspecified site</td>
-<td class="gt_row gt_center" headers="estimate">1.43</td>
-<td class="gt_row gt_center" headers="conf.low">0.82, 2.46</td>
-<td class="gt_row gt_center" headers="p.value">0.2</td>
+<td class="gt_row gt_center" headers="estimate">3.29</td>
+<td class="gt_row gt_center" headers="conf.low">1.58, 6.85</td>
+<td class="gt_row gt_center" headers="p.value">0.002</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Cardiogenic shock</td>
@@ -2370,8 +2374,828 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">0.95</td>
-<td class="gt_row gt_center" headers="conf.low">0.63, 1.45</td>
+<td class="gt_row gt_center" headers="estimate">5.58</td>
+<td class="gt_row gt_center" headers="conf.low">3.11, 10.0</td>
+<td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">Mechanical circulatory support (IABP, Impella, ECMO)</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;No</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
+<td class="gt_row gt_center" headers="estimate">2.32</td>
+<td class="gt_row gt_center" headers="conf.low">0.91, 5.88</td>
+<td class="gt_row gt_center" headers="p.value">0.077</td>
+</tr>
+</tbody><tfoot>
+<tr class="gt_sourcenotes odd">
+<td colspan="4" class="gt_sourcenote">Abbreviations: CI = Confidence Interval, OR = Odds Ratio</td>
+</tr>
+</tfoot>
+
+</table>
+
+</div>
+</div>
+</div>
+</section>
+<section id="major-bleeding-andor-tranfusion" class="level3">
+<h3 class="anchored" data-anchor-id="major-bleeding-andor-tranfusion">Major Bleeding and/or Tranfusion:</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div id="vaespbpbpd" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#vaespbpbpd table {
+  font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#vaespbpbpd thead, #vaespbpbpd tbody, #vaespbpbpd tfoot, #vaespbpbpd tr, #vaespbpbpd td, #vaespbpbpd th {
+  border-style: none;
+}
+
+#vaespbpbpd p {
+  margin: 0;
+  padding: 0;
+}
+
+#vaespbpbpd .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 16px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: #FFFFFF;
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#vaespbpbpd .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: #FFFFFF;
+  border-bottom-width: 0;
+}
+
+#vaespbpbpd .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: #FFFFFF;
+  border-top-width: 0;
+}
+
+#vaespbpbpd .gt_heading {
+  background-color: #FFFFFF;
+  text-align: center;
+  border-bottom-color: #FFFFFF;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_col_heading {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 5px;
+  padding-bottom: 6px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#vaespbpbpd .gt_column_spanner_outer {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#vaespbpbpd .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#vaespbpbpd .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#vaespbpbpd .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#vaespbpbpd .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#vaespbpbpd .gt_group_heading {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#vaespbpbpd .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#vaespbpbpd .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#vaespbpbpd .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#vaespbpbpd .gt_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: solid;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#vaespbpbpd .gt_stub {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#vaespbpbpd .gt_stub_row_group {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#vaespbpbpd .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#vaespbpbpd .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#vaespbpbpd .gt_summary_row {
+  color: #333333;
+  background-color: #FFFFFF;
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#vaespbpbpd .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#vaespbpbpd .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_grand_summary_row {
+  color: #333333;
+  background-color: #FFFFFF;
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#vaespbpbpd .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#vaespbpbpd .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_footnotes {
+  color: #333333;
+  background-color: #FFFFFF;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#vaespbpbpd .gt_sourcenotes {
+  color: #333333;
+  background-color: #FFFFFF;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#vaespbpbpd .gt_sourcenote {
+  font-size: 90%;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#vaespbpbpd .gt_left {
+  text-align: left;
+}
+
+#vaespbpbpd .gt_center {
+  text-align: center;
+}
+
+#vaespbpbpd .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#vaespbpbpd .gt_font_normal {
+  font-weight: normal;
+}
+
+#vaespbpbpd .gt_font_bold {
+  font-weight: bold;
+}
+
+#vaespbpbpd .gt_font_italic {
+  font-style: italic;
+}
+
+#vaespbpbpd .gt_super {
+  font-size: 65%;
+}
+
+#vaespbpbpd .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#vaespbpbpd .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#vaespbpbpd .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#vaespbpbpd .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#vaespbpbpd .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#vaespbpbpd .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#vaespbpbpd .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#vaespbpbpd .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#vaespbpbpd div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+
+<table class="gt_table caption-top table table-sm table-striped small" data-quarto-bootstrap="false">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="gt_col_headings header">
+<th id="label" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col"><strong>Characteristic</strong></th>
+<th id="estimate" class="gt_col_heading gt_columns_bottom_border gt_center" data-quarto-table-cell-role="th" scope="col"><strong>OR</strong></th>
+<th id="conf.low" class="gt_col_heading gt_columns_bottom_border gt_center" data-quarto-table-cell-role="th" scope="col"><strong>95% CI</strong></th>
+<th id="p.value" class="gt_col_heading gt_columns_bottom_border gt_center" data-quarto-table-cell-role="th" scope="col"><strong>p-value</strong></th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">Percutaneous coronary intervention</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;No</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
+<td class="gt_row gt_center" headers="estimate">0.66</td>
+<td class="gt_row gt_center" headers="conf.low">0.44, 0.99</td>
+<td class="gt_row gt_center" headers="p.value">0.042</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">Age, y</td>
+<td class="gt_row gt_center" headers="estimate">1.01</td>
+<td class="gt_row gt_center" headers="conf.low">0.99, 1.03</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">Sex</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Female</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Male</td>
+<td class="gt_row gt_center" headers="estimate">1.18</td>
+<td class="gt_row gt_center" headers="conf.low">0.81, 1.73</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">Race</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Asian or Pacific Islander</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Black</td>
+<td class="gt_row gt_center" headers="estimate">0.73</td>
+<td class="gt_row gt_center" headers="conf.low">0.23, 2.33</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Hispanic</td>
+<td class="gt_row gt_center" headers="estimate">0.78</td>
+<td class="gt_row gt_center" headers="conf.low">0.27, 2.28</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
+<td class="gt_row gt_center" headers="estimate">0.87</td>
+<td class="gt_row gt_center" headers="conf.low">0.28, 2.69</td>
+<td class="gt_row gt_center" headers="p.value">0.8</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;White</td>
+<td class="gt_row gt_center" headers="estimate">0.93</td>
+<td class="gt_row gt_center" headers="conf.low">0.34, 2.54</td>
+<td class="gt_row gt_center" headers="p.value">0.9</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">Insurance payer</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medicaid</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medicare</td>
+<td class="gt_row gt_center" headers="estimate">0.64</td>
+<td class="gt_row gt_center" headers="conf.low">0.32, 1.25</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
+<td class="gt_row gt_center" headers="estimate">0.65</td>
+<td class="gt_row gt_center" headers="conf.low">0.26, 1.64</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Private</td>
+<td class="gt_row gt_center" headers="estimate">0.63</td>
+<td class="gt_row gt_center" headers="conf.low">0.30, 1.35</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">Income quartile</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$1 - $51,999</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$52,000 - $65,999</td>
+<td class="gt_row gt_center" headers="estimate">1.00</td>
+<td class="gt_row gt_center" headers="conf.low">0.61, 1.62</td>
+<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$66,000 - $87,999</td>
+<td class="gt_row gt_center" headers="estimate">0.86</td>
+<td class="gt_row gt_center" headers="conf.low">0.49, 1.51</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$88,000 or more</td>
+<td class="gt_row gt_center" headers="estimate">1.20</td>
+<td class="gt_row gt_center" headers="conf.low">0.69, 2.11</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">Hospital region</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Midwest</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Northeast</td>
+<td class="gt_row gt_center" headers="estimate">1.05</td>
+<td class="gt_row gt_center" headers="conf.low">0.56, 1.97</td>
+<td class="gt_row gt_center" headers="p.value">0.9</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;South</td>
+<td class="gt_row gt_center" headers="estimate">1.08</td>
+<td class="gt_row gt_center" headers="conf.low">0.68, 1.72</td>
+<td class="gt_row gt_center" headers="p.value">0.7</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;West</td>
+<td class="gt_row gt_center" headers="estimate">1.07</td>
+<td class="gt_row gt_center" headers="conf.low">0.60, 1.92</td>
+<td class="gt_row gt_center" headers="p.value">0.8</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">Hospital bedsize</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Large</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medium</td>
+<td class="gt_row gt_center" headers="estimate">0.82</td>
+<td class="gt_row gt_center" headers="conf.low">0.55, 1.23</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Small</td>
+<td class="gt_row gt_center" headers="estimate">1.12</td>
+<td class="gt_row gt_center" headers="conf.low">0.68, 1.84</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">Hospital location/teaching status</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Rural</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, non-teaching</td>
+<td class="gt_row gt_center" headers="estimate">1.36</td>
+<td class="gt_row gt_center" headers="conf.low">0.56, 3.29</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, teaching</td>
+<td class="gt_row gt_center" headers="estimate">1.55</td>
+<td class="gt_row gt_center" headers="conf.low">0.69, 3.49</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">Elixhauser comorbidity index</td>
+<td class="gt_row gt_center" headers="estimate">1.04</td>
+<td class="gt_row gt_center" headers="conf.low">0.97, 1.13</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">Type of MI</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;NSTEMI</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of anterior wall</td>
+<td class="gt_row gt_center" headers="estimate">2.03</td>
+<td class="gt_row gt_center" headers="conf.low">1.06, 3.91</td>
+<td class="gt_row gt_center" headers="p.value">0.034</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of inferior wall</td>
+<td class="gt_row gt_center" headers="estimate">1.05</td>
+<td class="gt_row gt_center" headers="conf.low">0.46, 2.37</td>
+<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of other sites</td>
+<td class="gt_row gt_center" headers="estimate">4.25</td>
+<td class="gt_row gt_center" headers="conf.low">0.60, 30.2</td>
+<td class="gt_row gt_center" headers="p.value">0.15</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of unspecified site</td>
+<td class="gt_row gt_center" headers="estimate">1.44</td>
+<td class="gt_row gt_center" headers="conf.low">0.68, 3.06</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">Cardiogenic shock</td>
+<td class="gt_row gt_center" headers="estimate"><br>
+</td>
+<td class="gt_row gt_center" headers="conf.low"><br>
+</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;No</td>
+<td class="gt_row gt_center" headers="estimate">—</td>
+<td class="gt_row gt_center" headers="conf.low">—</td>
+<td class="gt_row gt_center" headers="p.value"><br>
+</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
+<td class="gt_row gt_center" headers="estimate">0.93</td>
+<td class="gt_row gt_center" headers="conf.low">0.55, 1.58</td>
 <td class="gt_row gt_center" headers="p.value">0.8</td>
 </tr>
 <tr class="odd">
@@ -2392,9 +3216,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">2.41</td>
-<td class="gt_row gt_center" headers="conf.low">1.26, 4.62</td>
-<td class="gt_row gt_center" headers="p.value">0.008</td>
+<td class="gt_row gt_center" headers="estimate">2.29</td>
+<td class="gt_row gt_center" headers="conf.low">0.98, 5.36</td>
+<td class="gt_row gt_center" headers="p.value">0.056</td>
 </tr>
 </tbody><tfoot>
 <tr class="gt_sourcenotes odd">
@@ -2412,23 +3236,23 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 <h3 class="anchored" data-anchor-id="acute-kidney-injury">Acute Kidney Injury:</h3>
 <div class="cell">
 <div class="cell-output-display">
-<div id="xhqkbbzrnz" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#xhqkbbzrnz table {
+<div id="ohpxgaopfq" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#ohpxgaopfq table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#xhqkbbzrnz thead, #xhqkbbzrnz tbody, #xhqkbbzrnz tfoot, #xhqkbbzrnz tr, #xhqkbbzrnz td, #xhqkbbzrnz th {
+#ohpxgaopfq thead, #ohpxgaopfq tbody, #ohpxgaopfq tfoot, #ohpxgaopfq tr, #ohpxgaopfq td, #ohpxgaopfq th {
   border-style: none;
 }
 
-#xhqkbbzrnz p {
+#ohpxgaopfq p {
   margin: 0;
   padding: 0;
 }
 
-#xhqkbbzrnz .gt_table {
+#ohpxgaopfq .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -2454,12 +3278,12 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-left-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_caption {
+#ohpxgaopfq .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#xhqkbbzrnz .gt_title {
+#ohpxgaopfq .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -2471,7 +3295,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-width: 0;
 }
 
-#xhqkbbzrnz .gt_subtitle {
+#ohpxgaopfq .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -2483,7 +3307,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-width: 0;
 }
 
-#xhqkbbzrnz .gt_heading {
+#ohpxgaopfq .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -2495,13 +3319,13 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_bottom_border {
+#ohpxgaopfq .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_col_headings {
+#ohpxgaopfq .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -2516,7 +3340,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_col_heading {
+#ohpxgaopfq .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2536,7 +3360,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#xhqkbbzrnz .gt_column_spanner_outer {
+#ohpxgaopfq .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2548,15 +3372,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 4px;
 }
 
-#xhqkbbzrnz .gt_column_spanner_outer:first-child {
+#ohpxgaopfq .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#xhqkbbzrnz .gt_column_spanner_outer:last-child {
+#ohpxgaopfq .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#xhqkbbzrnz .gt_column_spanner {
+#ohpxgaopfq .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -2568,11 +3392,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   width: 100%;
 }
 
-#xhqkbbzrnz .gt_spanner_row {
+#ohpxgaopfq .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#xhqkbbzrnz .gt_group_heading {
+#ohpxgaopfq .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2598,7 +3422,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   text-align: left;
 }
 
-#xhqkbbzrnz .gt_empty_group_heading {
+#ohpxgaopfq .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -2613,15 +3437,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: middle;
 }
 
-#xhqkbbzrnz .gt_from_md > :first-child {
+#ohpxgaopfq .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#xhqkbbzrnz .gt_from_md > :last-child {
+#ohpxgaopfq .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#xhqkbbzrnz .gt_row {
+#ohpxgaopfq .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2640,7 +3464,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#xhqkbbzrnz .gt_stub {
+#ohpxgaopfq .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2653,7 +3477,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#xhqkbbzrnz .gt_stub_row_group {
+#ohpxgaopfq .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2667,15 +3491,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: top;
 }
 
-#xhqkbbzrnz .gt_row_group_first td {
+#ohpxgaopfq .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#xhqkbbzrnz .gt_row_group_first th {
+#ohpxgaopfq .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#xhqkbbzrnz .gt_summary_row {
+#ohpxgaopfq .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -2685,16 +3509,16 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#xhqkbbzrnz .gt_first_summary_row {
+#ohpxgaopfq .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_first_summary_row.thick {
+#ohpxgaopfq .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#xhqkbbzrnz .gt_last_summary_row {
+#ohpxgaopfq .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2704,7 +3528,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_grand_summary_row {
+#ohpxgaopfq .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -2714,7 +3538,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#xhqkbbzrnz .gt_first_grand_summary_row {
+#ohpxgaopfq .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2724,7 +3548,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_last_grand_summary_row_top {
+#ohpxgaopfq .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2734,11 +3558,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_striped {
+#ohpxgaopfq .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#xhqkbbzrnz .gt_table_body {
+#ohpxgaopfq .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -2747,7 +3571,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_footnotes {
+#ohpxgaopfq .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -2761,7 +3585,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_footnote {
+#ohpxgaopfq .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -2770,7 +3594,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#xhqkbbzrnz .gt_sourcenotes {
+#ohpxgaopfq .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -2784,7 +3608,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#xhqkbbzrnz .gt_sourcenote {
+#ohpxgaopfq .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -2792,72 +3616,72 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#xhqkbbzrnz .gt_left {
+#ohpxgaopfq .gt_left {
   text-align: left;
 }
 
-#xhqkbbzrnz .gt_center {
+#ohpxgaopfq .gt_center {
   text-align: center;
 }
 
-#xhqkbbzrnz .gt_right {
+#ohpxgaopfq .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#xhqkbbzrnz .gt_font_normal {
+#ohpxgaopfq .gt_font_normal {
   font-weight: normal;
 }
 
-#xhqkbbzrnz .gt_font_bold {
+#ohpxgaopfq .gt_font_bold {
   font-weight: bold;
 }
 
-#xhqkbbzrnz .gt_font_italic {
+#ohpxgaopfq .gt_font_italic {
   font-style: italic;
 }
 
-#xhqkbbzrnz .gt_super {
+#ohpxgaopfq .gt_super {
   font-size: 65%;
 }
 
-#xhqkbbzrnz .gt_footnote_marks {
+#ohpxgaopfq .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#xhqkbbzrnz .gt_asterisk {
+#ohpxgaopfq .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#xhqkbbzrnz .gt_indent_1 {
+#ohpxgaopfq .gt_indent_1 {
   text-indent: 5px;
 }
 
-#xhqkbbzrnz .gt_indent_2 {
+#ohpxgaopfq .gt_indent_2 {
   text-indent: 10px;
 }
 
-#xhqkbbzrnz .gt_indent_3 {
+#ohpxgaopfq .gt_indent_3 {
   text-indent: 15px;
 }
 
-#xhqkbbzrnz .gt_indent_4 {
+#ohpxgaopfq .gt_indent_4 {
   text-indent: 20px;
 }
 
-#xhqkbbzrnz .gt_indent_5 {
+#ohpxgaopfq .gt_indent_5 {
   text-indent: 25px;
 }
 
-#xhqkbbzrnz .katex-display {
+#ohpxgaopfq .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#xhqkbbzrnz div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#ohpxgaopfq div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -2896,14 +3720,14 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">0.45</td>
-<td class="gt_row gt_center" headers="conf.low">0.31, 0.64</td>
+<td class="gt_row gt_center" headers="estimate">0.42</td>
+<td class="gt_row gt_center" headers="conf.low">0.29, 0.61</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Age, y</td>
-<td class="gt_row gt_center" headers="estimate">1.03</td>
-<td class="gt_row gt_center" headers="conf.low">1.02, 1.04</td>
+<td class="gt_row gt_center" headers="estimate">1.04</td>
+<td class="gt_row gt_center" headers="conf.low">1.02, 1.06</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="odd">
@@ -2924,9 +3748,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Male</td>
-<td class="gt_row gt_center" headers="estimate">1.22</td>
-<td class="gt_row gt_center" headers="conf.low">0.98, 1.54</td>
-<td class="gt_row gt_center" headers="p.value">0.081</td>
+<td class="gt_row gt_center" headers="estimate">0.93</td>
+<td class="gt_row gt_center" headers="conf.low">0.66, 1.30</td>
+<td class="gt_row gt_center" headers="p.value">0.7</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Race</td>
@@ -2946,27 +3770,27 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Black</td>
-<td class="gt_row gt_center" headers="estimate">1.21</td>
-<td class="gt_row gt_center" headers="conf.low">0.60, 2.44</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.80</td>
+<td class="gt_row gt_center" headers="conf.low">0.23, 2.84</td>
+<td class="gt_row gt_center" headers="p.value">0.7</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Hispanic</td>
-<td class="gt_row gt_center" headers="estimate">0.98</td>
-<td class="gt_row gt_center" headers="conf.low">0.51, 1.88</td>
-<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
+<td class="gt_row gt_center" headers="estimate">0.75</td>
+<td class="gt_row gt_center" headers="conf.low">0.23, 2.45</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">0.72</td>
-<td class="gt_row gt_center" headers="conf.low">0.31, 1.65</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">0.47</td>
+<td class="gt_row gt_center" headers="conf.low">0.13, 1.68</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;White</td>
-<td class="gt_row gt_center" headers="estimate">1.04</td>
-<td class="gt_row gt_center" headers="conf.low">0.56, 1.92</td>
-<td class="gt_row gt_center" headers="p.value">0.9</td>
+<td class="gt_row gt_center" headers="estimate">0.67</td>
+<td class="gt_row gt_center" headers="conf.low">0.21, 2.07</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Insurance payer</td>
@@ -2986,21 +3810,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medicare</td>
-<td class="gt_row gt_center" headers="estimate">0.63</td>
-<td class="gt_row gt_center" headers="conf.low">0.44, 0.89</td>
-<td class="gt_row gt_center" headers="p.value">0.008</td>
+<td class="gt_row gt_center" headers="estimate">0.52</td>
+<td class="gt_row gt_center" headers="conf.low">0.28, 0.96</td>
+<td class="gt_row gt_center" headers="p.value">0.036</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">0.86</td>
-<td class="gt_row gt_center" headers="conf.low">0.52, 1.44</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.73</td>
+<td class="gt_row gt_center" headers="conf.low">0.35, 1.54</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Private</td>
-<td class="gt_row gt_center" headers="estimate">0.80</td>
-<td class="gt_row gt_center" headers="conf.low">0.54, 1.18</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">0.86</td>
+<td class="gt_row gt_center" headers="conf.low">0.43, 1.74</td>
+<td class="gt_row gt_center" headers="p.value">0.7</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Income quartile</td>
@@ -3020,21 +3844,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$52,000 - $65,999</td>
-<td class="gt_row gt_center" headers="estimate">1.11</td>
-<td class="gt_row gt_center" headers="conf.low">0.84, 1.45</td>
-<td class="gt_row gt_center" headers="p.value">0.5</td>
+<td class="gt_row gt_center" headers="estimate">1.22</td>
+<td class="gt_row gt_center" headers="conf.low">0.80, 1.87</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$66,000 - $87,999</td>
-<td class="gt_row gt_center" headers="estimate">1.18</td>
-<td class="gt_row gt_center" headers="conf.low">0.88, 1.59</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">1.47</td>
+<td class="gt_row gt_center" headers="conf.low">0.91, 2.37</td>
+<td class="gt_row gt_center" headers="p.value">0.11</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$88,000 or more</td>
-<td class="gt_row gt_center" headers="estimate">1.24</td>
-<td class="gt_row gt_center" headers="conf.low">0.87, 1.76</td>
-<td class="gt_row gt_center" headers="p.value">0.2</td>
+<td class="gt_row gt_center" headers="estimate">1.17</td>
+<td class="gt_row gt_center" headers="conf.low">0.70, 1.94</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Hospital region</td>
@@ -3054,21 +3878,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Northeast</td>
-<td class="gt_row gt_center" headers="estimate">1.31</td>
-<td class="gt_row gt_center" headers="conf.low">0.90, 1.91</td>
-<td class="gt_row gt_center" headers="p.value">0.2</td>
+<td class="gt_row gt_center" headers="estimate">0.81</td>
+<td class="gt_row gt_center" headers="conf.low">0.45, 1.45</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;South</td>
-<td class="gt_row gt_center" headers="estimate">0.89</td>
-<td class="gt_row gt_center" headers="conf.low">0.66, 1.20</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">0.77</td>
+<td class="gt_row gt_center" headers="conf.low">0.50, 1.20</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;West</td>
-<td class="gt_row gt_center" headers="estimate">0.82</td>
-<td class="gt_row gt_center" headers="conf.low">0.58, 1.16</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">0.49</td>
+<td class="gt_row gt_center" headers="conf.low">0.30, 0.78</td>
+<td class="gt_row gt_center" headers="p.value">0.003</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Hospital bedsize</td>
@@ -3088,15 +3912,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medium</td>
-<td class="gt_row gt_center" headers="estimate">0.88</td>
-<td class="gt_row gt_center" headers="conf.low">0.69, 1.14</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">0.86</td>
+<td class="gt_row gt_center" headers="conf.low">0.59, 1.25</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Small</td>
-<td class="gt_row gt_center" headers="estimate">0.85</td>
-<td class="gt_row gt_center" headers="conf.low">0.63, 1.14</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">1.04</td>
+<td class="gt_row gt_center" headers="conf.low">0.61, 1.78</td>
+<td class="gt_row gt_center" headers="p.value">0.9</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Hospital location/teaching status</td>
@@ -3116,20 +3940,20 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, non-teaching</td>
-<td class="gt_row gt_center" headers="estimate">1.49</td>
-<td class="gt_row gt_center" headers="conf.low">0.91, 2.45</td>
-<td class="gt_row gt_center" headers="p.value">0.12</td>
+<td class="gt_row gt_center" headers="estimate">2.05</td>
+<td class="gt_row gt_center" headers="conf.low">0.90, 4.69</td>
+<td class="gt_row gt_center" headers="p.value">0.087</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, teaching</td>
-<td class="gt_row gt_center" headers="estimate">1.54</td>
-<td class="gt_row gt_center" headers="conf.low">0.98, 2.41</td>
-<td class="gt_row gt_center" headers="p.value">0.059</td>
+<td class="gt_row gt_center" headers="estimate">2.15</td>
+<td class="gt_row gt_center" headers="conf.low">1.05, 4.39</td>
+<td class="gt_row gt_center" headers="p.value">0.035</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Elixhauser comorbidity index</td>
 <td class="gt_row gt_center" headers="estimate">1.14</td>
-<td class="gt_row gt_center" headers="conf.low">1.08, 1.20</td>
+<td class="gt_row gt_center" headers="conf.low">1.06, 1.23</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="even">
@@ -3150,27 +3974,27 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of anterior wall</td>
-<td class="gt_row gt_center" headers="estimate">1.22</td>
-<td class="gt_row gt_center" headers="conf.low">0.66, 2.25</td>
-<td class="gt_row gt_center" headers="p.value">0.5</td>
+<td class="gt_row gt_center" headers="estimate">1.17</td>
+<td class="gt_row gt_center" headers="conf.low">0.58, 2.34</td>
+<td class="gt_row gt_center" headers="p.value">0.7</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of inferior wall</td>
-<td class="gt_row gt_center" headers="estimate">0.68</td>
-<td class="gt_row gt_center" headers="conf.low">0.37, 1.23</td>
-<td class="gt_row gt_center" headers="p.value">0.2</td>
+<td class="gt_row gt_center" headers="estimate">1.00</td>
+<td class="gt_row gt_center" headers="conf.low">0.47, 2.12</td>
+<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of other sites</td>
-<td class="gt_row gt_center" headers="estimate">5.05</td>
-<td class="gt_row gt_center" headers="conf.low">0.69, 37.1</td>
-<td class="gt_row gt_center" headers="p.value">0.11</td>
+<td class="gt_row gt_center" headers="estimate">6.00</td>
+<td class="gt_row gt_center" headers="conf.low">0.77, 46.9</td>
+<td class="gt_row gt_center" headers="p.value">0.088</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of unspecified site</td>
-<td class="gt_row gt_center" headers="estimate">1.75</td>
-<td class="gt_row gt_center" headers="conf.low">1.00, 3.07</td>
-<td class="gt_row gt_center" headers="p.value">0.052</td>
+<td class="gt_row gt_center" headers="estimate">1.61</td>
+<td class="gt_row gt_center" headers="conf.low">0.72, 3.61</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Cardiogenic shock</td>
@@ -3190,9 +4014,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">1.89</td>
-<td class="gt_row gt_center" headers="conf.low">1.24, 2.88</td>
-<td class="gt_row gt_center" headers="p.value">0.003</td>
+<td class="gt_row gt_center" headers="estimate">2.01</td>
+<td class="gt_row gt_center" headers="conf.low">1.12, 3.61</td>
+<td class="gt_row gt_center" headers="p.value">0.020</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Mechanical circulatory support (IABP, Impella, ECMO)</td>
@@ -3212,9 +4036,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">1.96</td>
-<td class="gt_row gt_center" headers="conf.low">1.05, 3.68</td>
-<td class="gt_row gt_center" headers="p.value">0.035</td>
+<td class="gt_row gt_center" headers="estimate">1.95</td>
+<td class="gt_row gt_center" headers="conf.low">0.90, 4.23</td>
+<td class="gt_row gt_center" headers="p.value">0.089</td>
 </tr>
 </tbody><tfoot>
 <tr class="gt_sourcenotes odd">
@@ -3232,23 +4056,23 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 <h3 class="anchored" data-anchor-id="in-hospital-stroke">In-hospital Stroke:</h3>
 <div class="cell">
 <div class="cell-output-display">
-<div id="jqrtwnoqbm" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#jqrtwnoqbm table {
+<div id="fmrhekvyku" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#fmrhekvyku table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#jqrtwnoqbm thead, #jqrtwnoqbm tbody, #jqrtwnoqbm tfoot, #jqrtwnoqbm tr, #jqrtwnoqbm td, #jqrtwnoqbm th {
+#fmrhekvyku thead, #fmrhekvyku tbody, #fmrhekvyku tfoot, #fmrhekvyku tr, #fmrhekvyku td, #fmrhekvyku th {
   border-style: none;
 }
 
-#jqrtwnoqbm p {
+#fmrhekvyku p {
   margin: 0;
   padding: 0;
 }
 
-#jqrtwnoqbm .gt_table {
+#fmrhekvyku .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -3274,12 +4098,12 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-left-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_caption {
+#fmrhekvyku .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#jqrtwnoqbm .gt_title {
+#fmrhekvyku .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -3291,7 +4115,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-width: 0;
 }
 
-#jqrtwnoqbm .gt_subtitle {
+#fmrhekvyku .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -3303,7 +4127,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-width: 0;
 }
 
-#jqrtwnoqbm .gt_heading {
+#fmrhekvyku .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -3315,13 +4139,13 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_bottom_border {
+#fmrhekvyku .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_col_headings {
+#fmrhekvyku .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -3336,7 +4160,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_col_heading {
+#fmrhekvyku .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3356,7 +4180,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#jqrtwnoqbm .gt_column_spanner_outer {
+#fmrhekvyku .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3368,15 +4192,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 4px;
 }
 
-#jqrtwnoqbm .gt_column_spanner_outer:first-child {
+#fmrhekvyku .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#jqrtwnoqbm .gt_column_spanner_outer:last-child {
+#fmrhekvyku .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#jqrtwnoqbm .gt_column_spanner {
+#fmrhekvyku .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -3388,11 +4212,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   width: 100%;
 }
 
-#jqrtwnoqbm .gt_spanner_row {
+#fmrhekvyku .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#jqrtwnoqbm .gt_group_heading {
+#fmrhekvyku .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3418,7 +4242,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   text-align: left;
 }
 
-#jqrtwnoqbm .gt_empty_group_heading {
+#fmrhekvyku .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -3433,15 +4257,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: middle;
 }
 
-#jqrtwnoqbm .gt_from_md > :first-child {
+#fmrhekvyku .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#jqrtwnoqbm .gt_from_md > :last-child {
+#fmrhekvyku .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#jqrtwnoqbm .gt_row {
+#fmrhekvyku .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3460,7 +4284,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#jqrtwnoqbm .gt_stub {
+#fmrhekvyku .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3473,7 +4297,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#jqrtwnoqbm .gt_stub_row_group {
+#fmrhekvyku .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3487,15 +4311,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: top;
 }
 
-#jqrtwnoqbm .gt_row_group_first td {
+#fmrhekvyku .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#jqrtwnoqbm .gt_row_group_first th {
+#fmrhekvyku .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#jqrtwnoqbm .gt_summary_row {
+#fmrhekvyku .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -3505,16 +4329,16 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#jqrtwnoqbm .gt_first_summary_row {
+#fmrhekvyku .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_first_summary_row.thick {
+#fmrhekvyku .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#jqrtwnoqbm .gt_last_summary_row {
+#fmrhekvyku .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3524,7 +4348,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_grand_summary_row {
+#fmrhekvyku .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -3534,7 +4358,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#jqrtwnoqbm .gt_first_grand_summary_row {
+#fmrhekvyku .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3544,7 +4368,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_last_grand_summary_row_top {
+#fmrhekvyku .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3554,11 +4378,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_striped {
+#fmrhekvyku .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#jqrtwnoqbm .gt_table_body {
+#fmrhekvyku .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -3567,7 +4391,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_footnotes {
+#fmrhekvyku .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -3581,7 +4405,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_footnote {
+#fmrhekvyku .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -3590,7 +4414,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#jqrtwnoqbm .gt_sourcenotes {
+#fmrhekvyku .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -3604,7 +4428,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#jqrtwnoqbm .gt_sourcenote {
+#fmrhekvyku .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -3612,72 +4436,72 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#jqrtwnoqbm .gt_left {
+#fmrhekvyku .gt_left {
   text-align: left;
 }
 
-#jqrtwnoqbm .gt_center {
+#fmrhekvyku .gt_center {
   text-align: center;
 }
 
-#jqrtwnoqbm .gt_right {
+#fmrhekvyku .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#jqrtwnoqbm .gt_font_normal {
+#fmrhekvyku .gt_font_normal {
   font-weight: normal;
 }
 
-#jqrtwnoqbm .gt_font_bold {
+#fmrhekvyku .gt_font_bold {
   font-weight: bold;
 }
 
-#jqrtwnoqbm .gt_font_italic {
+#fmrhekvyku .gt_font_italic {
   font-style: italic;
 }
 
-#jqrtwnoqbm .gt_super {
+#fmrhekvyku .gt_super {
   font-size: 65%;
 }
 
-#jqrtwnoqbm .gt_footnote_marks {
+#fmrhekvyku .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#jqrtwnoqbm .gt_asterisk {
+#fmrhekvyku .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#jqrtwnoqbm .gt_indent_1 {
+#fmrhekvyku .gt_indent_1 {
   text-indent: 5px;
 }
 
-#jqrtwnoqbm .gt_indent_2 {
+#fmrhekvyku .gt_indent_2 {
   text-indent: 10px;
 }
 
-#jqrtwnoqbm .gt_indent_3 {
+#fmrhekvyku .gt_indent_3 {
   text-indent: 15px;
 }
 
-#jqrtwnoqbm .gt_indent_4 {
+#fmrhekvyku .gt_indent_4 {
   text-indent: 20px;
 }
 
-#jqrtwnoqbm .gt_indent_5 {
+#fmrhekvyku .gt_indent_5 {
   text-indent: 25px;
 }
 
-#jqrtwnoqbm .katex-display {
+#fmrhekvyku .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#jqrtwnoqbm div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#fmrhekvyku div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -3716,15 +4540,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">1.30</td>
-<td class="gt_row gt_center" headers="conf.low">0.56, 3.03</td>
-<td class="gt_row gt_center" headers="p.value">0.5</td>
+<td class="gt_row gt_center" headers="estimate">1.68</td>
+<td class="gt_row gt_center" headers="conf.low">0.65, 4.34</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Age, y</td>
-<td class="gt_row gt_center" headers="estimate">1.01</td>
-<td class="gt_row gt_center" headers="conf.low">0.97, 1.05</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">1.02</td>
+<td class="gt_row gt_center" headers="conf.low">0.98, 1.06</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Sex</td>
@@ -3744,9 +4568,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Male</td>
-<td class="gt_row gt_center" headers="estimate">0.66</td>
-<td class="gt_row gt_center" headers="conf.low">0.34, 1.27</td>
-<td class="gt_row gt_center" headers="p.value">0.2</td>
+<td class="gt_row gt_center" headers="estimate">0.68</td>
+<td class="gt_row gt_center" headers="conf.low">0.31, 1.49</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Race</td>
@@ -3766,27 +4590,27 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Black</td>
-<td class="gt_row gt_center" headers="estimate">1.13</td>
-<td class="gt_row gt_center" headers="conf.low">0.26, 4.90</td>
-<td class="gt_row gt_center" headers="p.value">0.9</td>
+<td class="gt_row gt_center" headers="estimate">4.22</td>
+<td class="gt_row gt_center" headers="conf.low">0.55, 32.4</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Hispanic</td>
-<td class="gt_row gt_center" headers="estimate">0.24</td>
-<td class="gt_row gt_center" headers="conf.low">0.04, 1.28</td>
-<td class="gt_row gt_center" headers="p.value">0.095</td>
+<td class="gt_row gt_center" headers="estimate">0.28</td>
+<td class="gt_row gt_center" headers="conf.low">0.03, 2.33</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">0.75</td>
-<td class="gt_row gt_center" headers="conf.low">0.10, 5.47</td>
-<td class="gt_row gt_center" headers="p.value">0.8</td>
+<td class="gt_row gt_center" headers="estimate">2.09</td>
+<td class="gt_row gt_center" headers="conf.low">0.22, 20.3</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;White</td>
-<td class="gt_row gt_center" headers="estimate">0.47</td>
-<td class="gt_row gt_center" headers="conf.low">0.12, 1.86</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">1.86</td>
+<td class="gt_row gt_center" headers="conf.low">0.25, 14.1</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Insurance payer</td>
@@ -3806,21 +4630,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medicare</td>
-<td class="gt_row gt_center" headers="estimate">0.90</td>
-<td class="gt_row gt_center" headers="conf.low">0.30, 2.68</td>
-<td class="gt_row gt_center" headers="p.value">0.9</td>
+<td class="gt_row gt_center" headers="estimate">0.70</td>
+<td class="gt_row gt_center" headers="conf.low">0.17, 2.93</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">3.02</td>
-<td class="gt_row gt_center" headers="conf.low">0.97, 9.42</td>
-<td class="gt_row gt_center" headers="p.value">0.057</td>
+<td class="gt_row gt_center" headers="estimate">1.55</td>
+<td class="gt_row gt_center" headers="conf.low">0.38, 6.32</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Private</td>
-<td class="gt_row gt_center" headers="estimate">0.64</td>
-<td class="gt_row gt_center" headers="conf.low">0.17, 2.38</td>
-<td class="gt_row gt_center" headers="p.value">0.5</td>
+<td class="gt_row gt_center" headers="estimate">0.32</td>
+<td class="gt_row gt_center" headers="conf.low">0.06, 1.70</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Income quartile</td>
@@ -3840,21 +4664,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$52,000 - $65,999</td>
-<td class="gt_row gt_center" headers="estimate">0.71</td>
-<td class="gt_row gt_center" headers="conf.low">0.30, 1.66</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">0.21</td>
+<td class="gt_row gt_center" headers="conf.low">0.07, 0.63</td>
+<td class="gt_row gt_center" headers="p.value">0.005</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$66,000 - $87,999</td>
-<td class="gt_row gt_center" headers="estimate">0.87</td>
-<td class="gt_row gt_center" headers="conf.low">0.35, 2.17</td>
-<td class="gt_row gt_center" headers="p.value">0.8</td>
+<td class="gt_row gt_center" headers="estimate">0.22</td>
+<td class="gt_row gt_center" headers="conf.low">0.07, 0.69</td>
+<td class="gt_row gt_center" headers="p.value">0.010</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$88,000 or more</td>
-<td class="gt_row gt_center" headers="estimate">0.66</td>
-<td class="gt_row gt_center" headers="conf.low">0.23, 1.91</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">0.29</td>
+<td class="gt_row gt_center" headers="conf.low">0.05, 1.66</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Hospital region</td>
@@ -3874,21 +4698,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Northeast</td>
-<td class="gt_row gt_center" headers="estimate">0.21</td>
-<td class="gt_row gt_center" headers="conf.low">0.06, 0.72</td>
-<td class="gt_row gt_center" headers="p.value">0.013</td>
+<td class="gt_row gt_center" headers="estimate">0.46</td>
+<td class="gt_row gt_center" headers="conf.low">0.08, 2.60</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;South</td>
-<td class="gt_row gt_center" headers="estimate">0.21</td>
-<td class="gt_row gt_center" headers="conf.low">0.10, 0.44</td>
-<td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
+<td class="gt_row gt_center" headers="estimate">0.33</td>
+<td class="gt_row gt_center" headers="conf.low">0.13, 0.84</td>
+<td class="gt_row gt_center" headers="p.value">0.021</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;West</td>
-<td class="gt_row gt_center" headers="estimate">0.40</td>
-<td class="gt_row gt_center" headers="conf.low">0.13, 1.20</td>
-<td class="gt_row gt_center" headers="p.value">0.10</td>
+<td class="gt_row gt_center" headers="estimate">1.60</td>
+<td class="gt_row gt_center" headers="conf.low">0.39, 6.59</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Hospital bedsize</td>
@@ -3908,15 +4732,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medium</td>
-<td class="gt_row gt_center" headers="estimate">0.82</td>
-<td class="gt_row gt_center" headers="conf.low">0.40, 1.69</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.87</td>
+<td class="gt_row gt_center" headers="conf.low">0.34, 2.25</td>
+<td class="gt_row gt_center" headers="p.value">0.8</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Small</td>
-<td class="gt_row gt_center" headers="estimate">0.46</td>
-<td class="gt_row gt_center" headers="conf.low">0.16, 1.34</td>
-<td class="gt_row gt_center" headers="p.value">0.2</td>
+<td class="gt_row gt_center" headers="estimate">0.29</td>
+<td class="gt_row gt_center" headers="conf.low">0.09, 0.89</td>
+<td class="gt_row gt_center" headers="p.value">0.031</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Hospital location/teaching status</td>
@@ -3936,21 +4760,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, non-teaching</td>
-<td class="gt_row gt_center" headers="estimate">3,006,690</td>
-<td class="gt_row gt_center" headers="conf.low">1,138,046, 7,943,607</td>
+<td class="gt_row gt_center" headers="estimate">7,700,810</td>
+<td class="gt_row gt_center" headers="conf.low">1,142,774, 51,893,466</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, teaching</td>
-<td class="gt_row gt_center" headers="estimate">4,247,296</td>
-<td class="gt_row gt_center" headers="conf.low">2,346,098, 7,689,160</td>
+<td class="gt_row gt_center" headers="estimate">8,292,852</td>
+<td class="gt_row gt_center" headers="conf.low">2,202,185, 31,228,708</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Elixhauser comorbidity index</td>
 <td class="gt_row gt_center" headers="estimate">1.05</td>
-<td class="gt_row gt_center" headers="conf.low">0.90, 1.23</td>
-<td class="gt_row gt_center" headers="p.value">0.5</td>
+<td class="gt_row gt_center" headers="conf.low">0.85, 1.30</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Type of MI</td>
@@ -3970,15 +4794,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of anterior wall</td>
-<td class="gt_row gt_center" headers="estimate">2.26</td>
-<td class="gt_row gt_center" headers="conf.low">0.75, 6.81</td>
-<td class="gt_row gt_center" headers="p.value">0.15</td>
+<td class="gt_row gt_center" headers="estimate">1.52</td>
+<td class="gt_row gt_center" headers="conf.low">0.43, 5.37</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of inferior wall</td>
-<td class="gt_row gt_center" headers="estimate">1.35</td>
-<td class="gt_row gt_center" headers="conf.low">0.29, 6.22</td>
-<td class="gt_row gt_center" headers="p.value">0.7</td>
+<td class="gt_row gt_center" headers="estimate">1.08</td>
+<td class="gt_row gt_center" headers="conf.low">0.27, 4.26</td>
+<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of other sites</td>
@@ -3988,9 +4812,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of unspecified site</td>
-<td class="gt_row gt_center" headers="estimate">1.02</td>
-<td class="gt_row gt_center" headers="conf.low">0.18, 5.70</td>
-<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
+<td class="gt_row gt_center" headers="estimate">0.53</td>
+<td class="gt_row gt_center" headers="conf.low">0.09, 3.14</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Cardiogenic shock</td>
@@ -4010,9 +4834,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">0.70</td>
-<td class="gt_row gt_center" headers="conf.low">0.16, 3.06</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.24</td>
+<td class="gt_row gt_center" headers="conf.low">0.04, 1.32</td>
+<td class="gt_row gt_center" headers="p.value">0.10</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Mechanical circulatory support (IABP, Impella, ECMO)</td>
@@ -4032,8 +4856,8 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">1.29</td>
-<td class="gt_row gt_center" headers="conf.low">0.32, 5.11</td>
+<td class="gt_row gt_center" headers="estimate">1.36</td>
+<td class="gt_row gt_center" headers="conf.low">0.34, 5.39</td>
 <td class="gt_row gt_center" headers="p.value">0.7</td>
 </tr>
 </tbody><tfoot>
@@ -4055,23 +4879,23 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 <h3 class="anchored" data-anchor-id="length-of-stay">Length of Stay:</h3>
 <div class="cell">
 <div class="cell-output-display">
-<div id="bdoyaacten" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#bdoyaacten table {
+<div id="ksoexqkohr" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#ksoexqkohr table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#bdoyaacten thead, #bdoyaacten tbody, #bdoyaacten tfoot, #bdoyaacten tr, #bdoyaacten td, #bdoyaacten th {
+#ksoexqkohr thead, #ksoexqkohr tbody, #ksoexqkohr tfoot, #ksoexqkohr tr, #ksoexqkohr td, #ksoexqkohr th {
   border-style: none;
 }
 
-#bdoyaacten p {
+#ksoexqkohr p {
   margin: 0;
   padding: 0;
 }
 
-#bdoyaacten .gt_table {
+#ksoexqkohr .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -4097,12 +4921,12 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-left-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_caption {
+#ksoexqkohr .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#bdoyaacten .gt_title {
+#ksoexqkohr .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -4114,7 +4938,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-width: 0;
 }
 
-#bdoyaacten .gt_subtitle {
+#ksoexqkohr .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -4126,7 +4950,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-width: 0;
 }
 
-#bdoyaacten .gt_heading {
+#ksoexqkohr .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -4138,13 +4962,13 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_bottom_border {
+#ksoexqkohr .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_col_headings {
+#ksoexqkohr .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -4159,7 +4983,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_col_heading {
+#ksoexqkohr .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4179,7 +5003,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#bdoyaacten .gt_column_spanner_outer {
+#ksoexqkohr .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4191,15 +5015,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 4px;
 }
 
-#bdoyaacten .gt_column_spanner_outer:first-child {
+#ksoexqkohr .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#bdoyaacten .gt_column_spanner_outer:last-child {
+#ksoexqkohr .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#bdoyaacten .gt_column_spanner {
+#ksoexqkohr .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -4211,11 +5035,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   width: 100%;
 }
 
-#bdoyaacten .gt_spanner_row {
+#ksoexqkohr .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#bdoyaacten .gt_group_heading {
+#ksoexqkohr .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4241,7 +5065,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   text-align: left;
 }
 
-#bdoyaacten .gt_empty_group_heading {
+#ksoexqkohr .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -4256,15 +5080,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: middle;
 }
 
-#bdoyaacten .gt_from_md > :first-child {
+#ksoexqkohr .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#bdoyaacten .gt_from_md > :last-child {
+#ksoexqkohr .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#bdoyaacten .gt_row {
+#ksoexqkohr .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4283,7 +5107,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#bdoyaacten .gt_stub {
+#ksoexqkohr .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4296,7 +5120,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#bdoyaacten .gt_stub_row_group {
+#ksoexqkohr .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4310,15 +5134,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: top;
 }
 
-#bdoyaacten .gt_row_group_first td {
+#ksoexqkohr .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#bdoyaacten .gt_row_group_first th {
+#ksoexqkohr .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#bdoyaacten .gt_summary_row {
+#ksoexqkohr .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -4328,16 +5152,16 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#bdoyaacten .gt_first_summary_row {
+#ksoexqkohr .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_first_summary_row.thick {
+#ksoexqkohr .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#bdoyaacten .gt_last_summary_row {
+#ksoexqkohr .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4347,7 +5171,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_grand_summary_row {
+#ksoexqkohr .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -4357,7 +5181,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#bdoyaacten .gt_first_grand_summary_row {
+#ksoexqkohr .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4367,7 +5191,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_last_grand_summary_row_top {
+#ksoexqkohr .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -4377,11 +5201,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_striped {
+#ksoexqkohr .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#bdoyaacten .gt_table_body {
+#ksoexqkohr .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -4390,7 +5214,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_footnotes {
+#ksoexqkohr .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -4404,7 +5228,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_footnote {
+#ksoexqkohr .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -4413,7 +5237,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#bdoyaacten .gt_sourcenotes {
+#ksoexqkohr .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -4427,7 +5251,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#bdoyaacten .gt_sourcenote {
+#ksoexqkohr .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -4435,72 +5259,72 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#bdoyaacten .gt_left {
+#ksoexqkohr .gt_left {
   text-align: left;
 }
 
-#bdoyaacten .gt_center {
+#ksoexqkohr .gt_center {
   text-align: center;
 }
 
-#bdoyaacten .gt_right {
+#ksoexqkohr .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#bdoyaacten .gt_font_normal {
+#ksoexqkohr .gt_font_normal {
   font-weight: normal;
 }
 
-#bdoyaacten .gt_font_bold {
+#ksoexqkohr .gt_font_bold {
   font-weight: bold;
 }
 
-#bdoyaacten .gt_font_italic {
+#ksoexqkohr .gt_font_italic {
   font-style: italic;
 }
 
-#bdoyaacten .gt_super {
+#ksoexqkohr .gt_super {
   font-size: 65%;
 }
 
-#bdoyaacten .gt_footnote_marks {
+#ksoexqkohr .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#bdoyaacten .gt_asterisk {
+#ksoexqkohr .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#bdoyaacten .gt_indent_1 {
+#ksoexqkohr .gt_indent_1 {
   text-indent: 5px;
 }
 
-#bdoyaacten .gt_indent_2 {
+#ksoexqkohr .gt_indent_2 {
   text-indent: 10px;
 }
 
-#bdoyaacten .gt_indent_3 {
+#ksoexqkohr .gt_indent_3 {
   text-indent: 15px;
 }
 
-#bdoyaacten .gt_indent_4 {
+#ksoexqkohr .gt_indent_4 {
   text-indent: 20px;
 }
 
-#bdoyaacten .gt_indent_5 {
+#ksoexqkohr .gt_indent_5 {
   text-indent: 25px;
 }
 
-#bdoyaacten .katex-display {
+#ksoexqkohr .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#bdoyaacten div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#ksoexqkohr div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -4539,15 +5363,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">-0.60</td>
-<td class="gt_row gt_center" headers="conf.low">-1.8, 0.59</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">-0.73</td>
+<td class="gt_row gt_center" headers="conf.low">-1.8, 0.37</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Age, y</td>
-<td class="gt_row gt_center" headers="estimate">0.00</td>
-<td class="gt_row gt_center" headers="conf.low">-0.05, 0.05</td>
-<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
+<td class="gt_row gt_center" headers="estimate">0.05</td>
+<td class="gt_row gt_center" headers="conf.low">-0.01, 0.11</td>
+<td class="gt_row gt_center" headers="p.value">0.078</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Sex</td>
@@ -4567,9 +5391,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Male</td>
-<td class="gt_row gt_center" headers="estimate">-0.86</td>
-<td class="gt_row gt_center" headers="conf.low">-1.8, 0.03</td>
-<td class="gt_row gt_center" headers="p.value">0.058</td>
+<td class="gt_row gt_center" headers="estimate">-1.2</td>
+<td class="gt_row gt_center" headers="conf.low">-2.4, -0.05</td>
+<td class="gt_row gt_center" headers="p.value">0.041</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Race</td>
@@ -4589,27 +5413,27 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Black</td>
-<td class="gt_row gt_center" headers="estimate">0.73</td>
-<td class="gt_row gt_center" headers="conf.low">-3.1, 4.5</td>
-<td class="gt_row gt_center" headers="p.value">0.7</td>
+<td class="gt_row gt_center" headers="estimate">-2.4</td>
+<td class="gt_row gt_center" headers="conf.low">-6.2, 1.5</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Hispanic</td>
-<td class="gt_row gt_center" headers="estimate">-0.47</td>
-<td class="gt_row gt_center" headers="conf.low">-4.0, 3.0</td>
-<td class="gt_row gt_center" headers="p.value">0.8</td>
+<td class="gt_row gt_center" headers="estimate">-1.7</td>
+<td class="gt_row gt_center" headers="conf.low">-5.4, 2.1</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">-1.5</td>
-<td class="gt_row gt_center" headers="conf.low">-5.5, 2.4</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">-1.4</td>
+<td class="gt_row gt_center" headers="conf.low">-7.2, 4.5</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;White</td>
-<td class="gt_row gt_center" headers="estimate">-1.5</td>
-<td class="gt_row gt_center" headers="conf.low">-4.9, 1.9</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">-3.4</td>
+<td class="gt_row gt_center" headers="conf.low">-6.8, 0.07</td>
+<td class="gt_row gt_center" headers="p.value">0.055</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Insurance payer</td>
@@ -4629,21 +5453,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medicare</td>
-<td class="gt_row gt_center" headers="estimate">-1.9</td>
-<td class="gt_row gt_center" headers="conf.low">-3.4, -0.33</td>
-<td class="gt_row gt_center" headers="p.value">0.018</td>
+<td class="gt_row gt_center" headers="estimate">-2.3</td>
+<td class="gt_row gt_center" headers="conf.low">-4.3, -0.33</td>
+<td class="gt_row gt_center" headers="p.value">0.022</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">-1.8</td>
-<td class="gt_row gt_center" headers="conf.low">-3.9, 0.32</td>
-<td class="gt_row gt_center" headers="p.value">0.10</td>
+<td class="gt_row gt_center" headers="estimate">-1.5</td>
+<td class="gt_row gt_center" headers="conf.low">-4.4, 1.4</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Private</td>
-<td class="gt_row gt_center" headers="estimate">-1.8</td>
-<td class="gt_row gt_center" headers="conf.low">-3.4, -0.23</td>
-<td class="gt_row gt_center" headers="p.value">0.025</td>
+<td class="gt_row gt_center" headers="estimate">-1.7</td>
+<td class="gt_row gt_center" headers="conf.low">-3.6, 0.19</td>
+<td class="gt_row gt_center" headers="p.value">0.078</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Income quartile</td>
@@ -4663,21 +5487,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$52,000 - $65,999</td>
-<td class="gt_row gt_center" headers="estimate">0.19</td>
-<td class="gt_row gt_center" headers="conf.low">-0.79, 1.2</td>
-<td class="gt_row gt_center" headers="p.value">0.7</td>
+<td class="gt_row gt_center" headers="estimate">0.80</td>
+<td class="gt_row gt_center" headers="conf.low">-0.74, 2.3</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$66,000 - $87,999</td>
-<td class="gt_row gt_center" headers="estimate">0.38</td>
-<td class="gt_row gt_center" headers="conf.low">-0.86, 1.6</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.76</td>
+<td class="gt_row gt_center" headers="conf.low">-0.75, 2.3</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$88,000 or more</td>
-<td class="gt_row gt_center" headers="estimate">1.2</td>
-<td class="gt_row gt_center" headers="conf.low">-0.27, 2.8</td>
-<td class="gt_row gt_center" headers="p.value">0.11</td>
+<td class="gt_row gt_center" headers="estimate">0.80</td>
+<td class="gt_row gt_center" headers="conf.low">-0.94, 2.5</td>
+<td class="gt_row gt_center" headers="p.value">0.4</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Hospital region</td>
@@ -4697,21 +5521,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Northeast</td>
-<td class="gt_row gt_center" headers="estimate">0.34</td>
-<td class="gt_row gt_center" headers="conf.low">-1.0, 1.7</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">-1.3</td>
+<td class="gt_row gt_center" headers="conf.low">-2.9, 0.33</td>
+<td class="gt_row gt_center" headers="p.value">0.12</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;South</td>
-<td class="gt_row gt_center" headers="estimate">0.01</td>
-<td class="gt_row gt_center" headers="conf.low">-1.1, 1.2</td>
-<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
+<td class="gt_row gt_center" headers="estimate">-0.51</td>
+<td class="gt_row gt_center" headers="conf.low">-2.1, 1.0</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;West</td>
-<td class="gt_row gt_center" headers="estimate">-0.24</td>
-<td class="gt_row gt_center" headers="conf.low">-1.7, 1.2</td>
-<td class="gt_row gt_center" headers="p.value">0.7</td>
+<td class="gt_row gt_center" headers="estimate">-1.8</td>
+<td class="gt_row gt_center" headers="conf.low">-3.7, 0.03</td>
+<td class="gt_row gt_center" headers="p.value">0.054</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Hospital bedsize</td>
@@ -4731,14 +5555,14 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medium</td>
-<td class="gt_row gt_center" headers="estimate">-1.3</td>
-<td class="gt_row gt_center" headers="conf.low">-2.3, -0.40</td>
-<td class="gt_row gt_center" headers="p.value">0.005</td>
+<td class="gt_row gt_center" headers="estimate">-1.7</td>
+<td class="gt_row gt_center" headers="conf.low">-2.9, -0.48</td>
+<td class="gt_row gt_center" headers="p.value">0.006</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Small</td>
-<td class="gt_row gt_center" headers="estimate">-2.3</td>
-<td class="gt_row gt_center" headers="conf.low">-3.4, -1.3</td>
+<td class="gt_row gt_center" headers="estimate">-2.6</td>
+<td class="gt_row gt_center" headers="conf.low">-3.8, -1.3</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="odd">
@@ -4759,20 +5583,20 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, non-teaching</td>
-<td class="gt_row gt_center" headers="estimate">0.61</td>
-<td class="gt_row gt_center" headers="conf.low">-0.74, 2.0</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">1.6</td>
+<td class="gt_row gt_center" headers="conf.low">-1.4, 4.6</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, teaching</td>
-<td class="gt_row gt_center" headers="estimate">2.5</td>
-<td class="gt_row gt_center" headers="conf.low">1.3, 3.8</td>
-<td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
+<td class="gt_row gt_center" headers="estimate">3.3</td>
+<td class="gt_row gt_center" headers="conf.low">0.58, 6.0</td>
+<td class="gt_row gt_center" headers="p.value">0.018</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Elixhauser comorbidity index</td>
-<td class="gt_row gt_center" headers="estimate">0.53</td>
-<td class="gt_row gt_center" headers="conf.low">0.32, 0.74</td>
+<td class="gt_row gt_center" headers="estimate">0.51</td>
+<td class="gt_row gt_center" headers="conf.low">0.24, 0.77</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="even">
@@ -4793,27 +5617,27 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of anterior wall</td>
-<td class="gt_row gt_center" headers="estimate">-0.91</td>
-<td class="gt_row gt_center" headers="conf.low">-2.9, 1.1</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">-1.8</td>
+<td class="gt_row gt_center" headers="conf.low">-3.7, 0.16</td>
+<td class="gt_row gt_center" headers="p.value">0.072</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of inferior wall</td>
-<td class="gt_row gt_center" headers="estimate">-0.59</td>
-<td class="gt_row gt_center" headers="conf.low">-2.5, 1.3</td>
-<td class="gt_row gt_center" headers="p.value">0.5</td>
+<td class="gt_row gt_center" headers="estimate">-0.49</td>
+<td class="gt_row gt_center" headers="conf.low">-2.2, 1.2</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of other sites</td>
-<td class="gt_row gt_center" headers="estimate">1.5</td>
-<td class="gt_row gt_center" headers="conf.low">-4.6, 7.6</td>
-<td class="gt_row gt_center" headers="p.value">0.6</td>
+<td class="gt_row gt_center" headers="estimate">0.09</td>
+<td class="gt_row gt_center" headers="conf.low">-5.8, 6.0</td>
+<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of unspecified site</td>
-<td class="gt_row gt_center" headers="estimate">-0.40</td>
-<td class="gt_row gt_center" headers="conf.low">-2.7, 1.9</td>
-<td class="gt_row gt_center" headers="p.value">0.7</td>
+<td class="gt_row gt_center" headers="estimate">-1.4</td>
+<td class="gt_row gt_center" headers="conf.low">-3.4, 0.68</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Cardiogenic shock</td>
@@ -4833,9 +5657,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">-0.16</td>
-<td class="gt_row gt_center" headers="conf.low">-1.9, 1.6</td>
-<td class="gt_row gt_center" headers="p.value">0.9</td>
+<td class="gt_row gt_center" headers="estimate">-0.07</td>
+<td class="gt_row gt_center" headers="conf.low">-2.2, 2.1</td>
+<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Mechanical circulatory support (IABP, Impella, ECMO)</td>
@@ -4855,9 +5679,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">3.3</td>
-<td class="gt_row gt_center" headers="conf.low">0.17, 6.5</td>
-<td class="gt_row gt_center" headers="p.value">0.039</td>
+<td class="gt_row gt_center" headers="estimate">2.2</td>
+<td class="gt_row gt_center" headers="conf.low">-0.88, 5.2</td>
+<td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 </tbody><tfoot>
 <tr class="gt_sourcenotes odd">
@@ -4875,23 +5699,23 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 <h3 class="anchored" data-anchor-id="inflation-adjusted-total-charge">Inflation-adjusted Total Charge:</h3>
 <div class="cell">
 <div class="cell-output-display">
-<div id="srilcvofff" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#srilcvofff table {
+<div id="ndhklflzvt" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#ndhklflzvt table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#srilcvofff thead, #srilcvofff tbody, #srilcvofff tfoot, #srilcvofff tr, #srilcvofff td, #srilcvofff th {
+#ndhklflzvt thead, #ndhklflzvt tbody, #ndhklflzvt tfoot, #ndhklflzvt tr, #ndhklflzvt td, #ndhklflzvt th {
   border-style: none;
 }
 
-#srilcvofff p {
+#ndhklflzvt p {
   margin: 0;
   padding: 0;
 }
 
-#srilcvofff .gt_table {
+#ndhklflzvt .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -4917,12 +5741,12 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-left-color: #D3D3D3;
 }
 
-#srilcvofff .gt_caption {
+#ndhklflzvt .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#srilcvofff .gt_title {
+#ndhklflzvt .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -4934,7 +5758,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-width: 0;
 }
 
-#srilcvofff .gt_subtitle {
+#ndhklflzvt .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -4946,7 +5770,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-width: 0;
 }
 
-#srilcvofff .gt_heading {
+#ndhklflzvt .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -4958,13 +5782,13 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#srilcvofff .gt_bottom_border {
+#ndhklflzvt .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#srilcvofff .gt_col_headings {
+#ndhklflzvt .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -4979,7 +5803,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#srilcvofff .gt_col_heading {
+#ndhklflzvt .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -4999,7 +5823,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#srilcvofff .gt_column_spanner_outer {
+#ndhklflzvt .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -5011,15 +5835,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 4px;
 }
 
-#srilcvofff .gt_column_spanner_outer:first-child {
+#ndhklflzvt .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#srilcvofff .gt_column_spanner_outer:last-child {
+#ndhklflzvt .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#srilcvofff .gt_column_spanner {
+#ndhklflzvt .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -5031,11 +5855,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   width: 100%;
 }
 
-#srilcvofff .gt_spanner_row {
+#ndhklflzvt .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#srilcvofff .gt_group_heading {
+#ndhklflzvt .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5061,7 +5885,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   text-align: left;
 }
 
-#srilcvofff .gt_empty_group_heading {
+#ndhklflzvt .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -5076,15 +5900,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: middle;
 }
 
-#srilcvofff .gt_from_md > :first-child {
+#ndhklflzvt .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#srilcvofff .gt_from_md > :last-child {
+#ndhklflzvt .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#srilcvofff .gt_row {
+#ndhklflzvt .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5103,7 +5927,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   overflow-x: hidden;
 }
 
-#srilcvofff .gt_stub {
+#ndhklflzvt .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -5116,7 +5940,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#srilcvofff .gt_stub_row_group {
+#ndhklflzvt .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -5130,15 +5954,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   vertical-align: top;
 }
 
-#srilcvofff .gt_row_group_first td {
+#ndhklflzvt .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#srilcvofff .gt_row_group_first th {
+#ndhklflzvt .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#srilcvofff .gt_summary_row {
+#ndhklflzvt .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -5148,16 +5972,16 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#srilcvofff .gt_first_summary_row {
+#ndhklflzvt .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#srilcvofff .gt_first_summary_row.thick {
+#ndhklflzvt .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#srilcvofff .gt_last_summary_row {
+#ndhklflzvt .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5167,7 +5991,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#srilcvofff .gt_grand_summary_row {
+#ndhklflzvt .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -5177,7 +6001,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#srilcvofff .gt_first_grand_summary_row {
+#ndhklflzvt .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5187,7 +6011,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-top-color: #D3D3D3;
 }
 
-#srilcvofff .gt_last_grand_summary_row_top {
+#ndhklflzvt .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -5197,11 +6021,11 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#srilcvofff .gt_striped {
+#ndhklflzvt .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#srilcvofff .gt_table_body {
+#ndhklflzvt .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -5210,7 +6034,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-bottom-color: #D3D3D3;
 }
 
-#srilcvofff .gt_footnotes {
+#ndhklflzvt .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -5224,7 +6048,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#srilcvofff .gt_footnote {
+#ndhklflzvt .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -5233,7 +6057,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#srilcvofff .gt_sourcenotes {
+#ndhklflzvt .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -5247,7 +6071,7 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   border-right-color: #D3D3D3;
 }
 
-#srilcvofff .gt_sourcenote {
+#ndhklflzvt .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -5255,72 +6079,72 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
   padding-right: 5px;
 }
 
-#srilcvofff .gt_left {
+#ndhklflzvt .gt_left {
   text-align: left;
 }
 
-#srilcvofff .gt_center {
+#ndhklflzvt .gt_center {
   text-align: center;
 }
 
-#srilcvofff .gt_right {
+#ndhklflzvt .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#srilcvofff .gt_font_normal {
+#ndhklflzvt .gt_font_normal {
   font-weight: normal;
 }
 
-#srilcvofff .gt_font_bold {
+#ndhklflzvt .gt_font_bold {
   font-weight: bold;
 }
 
-#srilcvofff .gt_font_italic {
+#ndhklflzvt .gt_font_italic {
   font-style: italic;
 }
 
-#srilcvofff .gt_super {
+#ndhklflzvt .gt_super {
   font-size: 65%;
 }
 
-#srilcvofff .gt_footnote_marks {
+#ndhklflzvt .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#srilcvofff .gt_asterisk {
+#ndhklflzvt .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#srilcvofff .gt_indent_1 {
+#ndhklflzvt .gt_indent_1 {
   text-indent: 5px;
 }
 
-#srilcvofff .gt_indent_2 {
+#ndhklflzvt .gt_indent_2 {
   text-indent: 10px;
 }
 
-#srilcvofff .gt_indent_3 {
+#ndhklflzvt .gt_indent_3 {
   text-indent: 15px;
 }
 
-#srilcvofff .gt_indent_4 {
+#ndhklflzvt .gt_indent_4 {
   text-indent: 20px;
 }
 
-#srilcvofff .gt_indent_5 {
+#ndhklflzvt .gt_indent_5 {
   text-indent: 25px;
 }
 
-#srilcvofff .katex-display {
+#ndhklflzvt .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#srilcvofff div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#ndhklflzvt div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -5359,15 +6183,15 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">46,170</td>
-<td class="gt_row gt_center" headers="conf.low">23,781, 68,558</td>
+<td class="gt_row gt_center" headers="estimate">50,723</td>
+<td class="gt_row gt_center" headers="conf.low">27,619, 73,827</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Age, y</td>
-<td class="gt_row gt_center" headers="estimate">-994</td>
-<td class="gt_row gt_center" headers="conf.low">-1,965, -24</td>
-<td class="gt_row gt_center" headers="p.value">0.045</td>
+<td class="gt_row gt_center" headers="estimate">-127</td>
+<td class="gt_row gt_center" headers="conf.low">-1,253, 998</td>
+<td class="gt_row gt_center" headers="p.value">0.8</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Sex</td>
@@ -5387,9 +6211,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Male</td>
-<td class="gt_row gt_center" headers="estimate">-6,518</td>
-<td class="gt_row gt_center" headers="conf.low">-22,807, 9,770</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">-11,312</td>
+<td class="gt_row gt_center" headers="conf.low">-34,554, 11,931</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Race</td>
@@ -5409,27 +6233,27 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Black</td>
-<td class="gt_row gt_center" headers="estimate">-29,146</td>
-<td class="gt_row gt_center" headers="conf.low">-112,574, 54,281</td>
-<td class="gt_row gt_center" headers="p.value">0.5</td>
+<td class="gt_row gt_center" headers="estimate">-153,888</td>
+<td class="gt_row gt_center" headers="conf.low">-295,250, -12,526</td>
+<td class="gt_row gt_center" headers="p.value">0.033</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Hispanic</td>
-<td class="gt_row gt_center" headers="estimate">-12,457</td>
-<td class="gt_row gt_center" headers="conf.low">-92,278, 67,365</td>
-<td class="gt_row gt_center" headers="p.value">0.8</td>
+<td class="gt_row gt_center" headers="estimate">-110,837</td>
+<td class="gt_row gt_center" headers="conf.low">-253,401, 31,727</td>
+<td class="gt_row gt_center" headers="p.value">0.13</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">-51,446</td>
-<td class="gt_row gt_center" headers="conf.low">-139,799, 36,908</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">-125,328</td>
+<td class="gt_row gt_center" headers="conf.low">-282,695, 32,038</td>
+<td class="gt_row gt_center" headers="p.value">0.12</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;White</td>
-<td class="gt_row gt_center" headers="estimate">-55,984</td>
-<td class="gt_row gt_center" headers="conf.low">-134,124, 22,156</td>
-<td class="gt_row gt_center" headers="p.value">0.2</td>
+<td class="gt_row gt_center" headers="estimate">-157,799</td>
+<td class="gt_row gt_center" headers="conf.low">-296,596, -19,003</td>
+<td class="gt_row gt_center" headers="p.value">0.026</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Insurance payer</td>
@@ -5449,20 +6273,20 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medicare</td>
-<td class="gt_row gt_center" headers="estimate">-13,645</td>
-<td class="gt_row gt_center" headers="conf.low">-44,445, 17,156</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">-11,104</td>
+<td class="gt_row gt_center" headers="conf.low">-46,841, 24,634</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Other</td>
-<td class="gt_row gt_center" headers="estimate">-22,750</td>
-<td class="gt_row gt_center" headers="conf.low">-57,726, 12,226</td>
-<td class="gt_row gt_center" headers="p.value">0.2</td>
+<td class="gt_row gt_center" headers="estimate">6,220</td>
+<td class="gt_row gt_center" headers="conf.low">-43,436, 55,876</td>
+<td class="gt_row gt_center" headers="p.value">0.8</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Private</td>
-<td class="gt_row gt_center" headers="estimate">-18,521</td>
-<td class="gt_row gt_center" headers="conf.low">-49,361, 12,319</td>
+<td class="gt_row gt_center" headers="estimate">-23,062</td>
+<td class="gt_row gt_center" headers="conf.low">-60,309, 14,184</td>
 <td class="gt_row gt_center" headers="p.value">0.2</td>
 </tr>
 <tr class="odd">
@@ -5483,21 +6307,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$52,000 - $65,999</td>
-<td class="gt_row gt_center" headers="estimate">8,961</td>
-<td class="gt_row gt_center" headers="conf.low">-10,424, 28,347</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">5,997</td>
+<td class="gt_row gt_center" headers="conf.low">-19,667, 31,661</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$66,000 - $87,999</td>
-<td class="gt_row gt_center" headers="estimate">11,411</td>
-<td class="gt_row gt_center" headers="conf.low">-11,610, 34,432</td>
-<td class="gt_row gt_center" headers="p.value">0.3</td>
+<td class="gt_row gt_center" headers="estimate">10,196</td>
+<td class="gt_row gt_center" headers="conf.low">-22,384, 42,775</td>
+<td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;$88,000 or more</td>
-<td class="gt_row gt_center" headers="estimate">12,331</td>
-<td class="gt_row gt_center" headers="conf.low">-17,339, 42,001</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">-1,823</td>
+<td class="gt_row gt_center" headers="conf.low">-35,829, 32,182</td>
+<td class="gt_row gt_center" headers="p.value">&gt;0.9</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Hospital region</td>
@@ -5517,21 +6341,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Northeast</td>
-<td class="gt_row gt_center" headers="estimate">29,419</td>
-<td class="gt_row gt_center" headers="conf.low">4,205, 54,632</td>
-<td class="gt_row gt_center" headers="p.value">0.022</td>
+<td class="gt_row gt_center" headers="estimate">15,577</td>
+<td class="gt_row gt_center" headers="conf.low">-16,298, 47,452</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;South</td>
-<td class="gt_row gt_center" headers="estimate">20,999</td>
-<td class="gt_row gt_center" headers="conf.low">4,111, 37,888</td>
-<td class="gt_row gt_center" headers="p.value">0.015</td>
+<td class="gt_row gt_center" headers="estimate">19,507</td>
+<td class="gt_row gt_center" headers="conf.low">-6,634, 45,648</td>
+<td class="gt_row gt_center" headers="p.value">0.14</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;West</td>
-<td class="gt_row gt_center" headers="estimate">59,673</td>
-<td class="gt_row gt_center" headers="conf.low">32,492, 86,853</td>
-<td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
+<td class="gt_row gt_center" headers="estimate">54,909</td>
+<td class="gt_row gt_center" headers="conf.low">21,541, 88,277</td>
+<td class="gt_row gt_center" headers="p.value">0.001</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Hospital bedsize</td>
@@ -5551,14 +6375,14 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Medium</td>
-<td class="gt_row gt_center" headers="estimate">-29,728</td>
-<td class="gt_row gt_center" headers="conf.low">-48,858, -10,598</td>
-<td class="gt_row gt_center" headers="p.value">0.002</td>
+<td class="gt_row gt_center" headers="estimate">-30,074</td>
+<td class="gt_row gt_center" headers="conf.low">-54,810, -5,338</td>
+<td class="gt_row gt_center" headers="p.value">0.017</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Small</td>
-<td class="gt_row gt_center" headers="estimate">-41,413</td>
-<td class="gt_row gt_center" headers="conf.low">-59,964, -22,862</td>
+<td class="gt_row gt_center" headers="estimate">-44,862</td>
+<td class="gt_row gt_center" headers="conf.low">-69,210, -20,513</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 <tr class="odd">
@@ -5579,21 +6403,21 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, non-teaching</td>
-<td class="gt_row gt_center" headers="estimate">42,084</td>
-<td class="gt_row gt_center" headers="conf.low">21,273, 62,896</td>
-<td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
+<td class="gt_row gt_center" headers="estimate">48,297</td>
+<td class="gt_row gt_center" headers="conf.low">-882, 97,476</td>
+<td class="gt_row gt_center" headers="p.value">0.054</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Urban, teaching</td>
-<td class="gt_row gt_center" headers="estimate">61,871</td>
-<td class="gt_row gt_center" headers="conf.low">44,379, 79,364</td>
-<td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
+<td class="gt_row gt_center" headers="estimate">71,378</td>
+<td class="gt_row gt_center" headers="conf.low">26,992, 115,765</td>
+<td class="gt_row gt_center" headers="p.value">0.002</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Elixhauser comorbidity index</td>
-<td class="gt_row gt_center" headers="estimate">6,993</td>
-<td class="gt_row gt_center" headers="conf.low">2,570, 11,417</td>
-<td class="gt_row gt_center" headers="p.value">0.002</td>
+<td class="gt_row gt_center" headers="estimate">8,873</td>
+<td class="gt_row gt_center" headers="conf.low">3,409, 14,337</td>
+<td class="gt_row gt_center" headers="p.value">0.001</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Type of MI</td>
@@ -5613,27 +6437,27 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of anterior wall</td>
-<td class="gt_row gt_center" headers="estimate">-13,392</td>
-<td class="gt_row gt_center" headers="conf.low">-52,009, 25,226</td>
+<td class="gt_row gt_center" headers="estimate">-16,501</td>
+<td class="gt_row gt_center" headers="conf.low">-59,591, 26,589</td>
 <td class="gt_row gt_center" headers="p.value">0.5</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of inferior wall</td>
-<td class="gt_row gt_center" headers="estimate">-33,587</td>
-<td class="gt_row gt_center" headers="conf.low">-58,908, -8,266</td>
-<td class="gt_row gt_center" headers="p.value">0.009</td>
+<td class="gt_row gt_center" headers="estimate">-39,259</td>
+<td class="gt_row gt_center" headers="conf.low">-69,196, -9,321</td>
+<td class="gt_row gt_center" headers="p.value">0.010</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of other sites</td>
-<td class="gt_row gt_center" headers="estimate">73,438</td>
-<td class="gt_row gt_center" headers="conf.low">-117,769, 264,645</td>
-<td class="gt_row gt_center" headers="p.value">0.5</td>
+<td class="gt_row gt_center" headers="estimate">40,978</td>
+<td class="gt_row gt_center" headers="conf.low">-126,514, 208,469</td>
+<td class="gt_row gt_center" headers="p.value">0.6</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;STEMI of unspecified site</td>
-<td class="gt_row gt_center" headers="estimate">19,641</td>
-<td class="gt_row gt_center" headers="conf.low">-26,310, 65,593</td>
-<td class="gt_row gt_center" headers="p.value">0.4</td>
+<td class="gt_row gt_center" headers="estimate">28,163</td>
+<td class="gt_row gt_center" headers="conf.low">-20,415, 76,741</td>
+<td class="gt_row gt_center" headers="p.value">0.3</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Cardiogenic shock</td>
@@ -5653,9 +6477,9 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">38,033</td>
-<td class="gt_row gt_center" headers="conf.low">1,587, 74,478</td>
-<td class="gt_row gt_center" headers="p.value">0.041</td>
+<td class="gt_row gt_center" headers="estimate">39,776</td>
+<td class="gt_row gt_center" headers="conf.low">-4,965, 84,517</td>
+<td class="gt_row gt_center" headers="p.value">0.081</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Mechanical circulatory support (IABP, Impella, ECMO)</td>
@@ -5675,8 +6499,8 @@ N = 1,110<span class="gt_footnote_marks" style="white-space:nowrap;font-style:it
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">&nbsp;&nbsp;&nbsp;&nbsp;Yes</td>
-<td class="gt_row gt_center" headers="estimate">142,167</td>
-<td class="gt_row gt_center" headers="conf.low">79,145, 205,189</td>
+<td class="gt_row gt_center" headers="estimate">132,162</td>
+<td class="gt_row gt_center" headers="conf.low">62,914, 201,409</td>
 <td class="gt_row gt_center" headers="p.value">&lt;0.001</td>
 </tr>
 </tbody><tfoot>
